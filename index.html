@@ -1,0 +1,1846 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="180x180" href="favicon-180.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+<link rel="apple-touch-icon" href="favicon-180.png?v=2">
+<title>Harukaze広告ツール</title>
+<style>
+:root {
+  --green: #06c755; --green-dark: #04a847; --green-soft: #e8f8ee;
+  --ink: #1d2433; --ink-2: #4a5468; --ink-3: #8a93a6;
+  --line: #e5e4df; --bg: #f4f4f1; --card: #ffffff;
+  --side: #161b24; --side-2: #262d3a; --side-ink: #a9b1bf;
+  --red: #e5484d; --red-soft: #fdecec; --orange: #f08c00; --orange-soft: #fff4e0; --blue: #2f6fed; --blue-soft: #eaf1ff;
+  --radius: 8px;
+  --grad: linear-gradient(90deg, #cfe5f7, #8dbdf0 30%, #f1a38c 62%, #f3be72 78%, #e2452c);
+  font-family: "Hiragino Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink); font-size: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+button { font: inherit; cursor: pointer; color: inherit; }
+a { color: var(--blue); text-decoration: none; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* レイアウト（マーケツールと同じ：墨色の左メニュー＋白い上バー＋5色の線） */
+.app { display: grid; grid-template-columns: 208px 1fr; min-height: 100vh; }
+.rail { background: var(--side); display: flex; flex-direction: column; padding: 10px 8px; gap: 2px; position: sticky; top: 0; height: 100vh; }
+.rail-head { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; padding: 2px 2px 12px; font-size: 13.5px; }
+.mark { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 10px; background: #1d2433; border: 1px solid #2f3a4d; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 18px; flex: none; }
+.mark::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18%; background: var(--grad); }
+.rail-item { display: flex; align-items: center; gap: 8px; padding: 9px 8px; border-radius: 5px; color: var(--side-ink); font-size: 13px; border: 0; background: none; text-align: left; width: 100%; }
+.rail-item:hover { background: rgba(255,255,255,.05); color: #fff; }
+.rail-item.on { background: var(--side-2); color: #fff; }
+.rail-item.dim { opacity: .45; cursor: default; }
+.rail-ico { width: 24px; height: 24px; display: grid; place-items: center; flex: none; }
+.rail-ico svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rail-sep { height: 1px; background: #2a3140; margin: 8px 4px; }
+.rail-sub { padding-left: 20px; font-size: 12.5px; }
+.rail-foot { margin-top: auto; font-size: 11px; color: #6f7a8c; padding: 8px; line-height: 1.6; }
+
+.main { min-width: 0; }
+.topbar { position: sticky; top: 0; z-index: 10; background: #fff; display: flex; align-items: center; gap: 12px; padding: 0 24px; height: 56px; }
+.topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--grad); }
+.topbar h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+.toptabs { display: flex; gap: 2px; margin-left: 12px; height: 100%; }
+.toptabs button { border: 0; background: none; padding: 0 12px; color: var(--ink-3); font-weight: 600; font-size: 13px; border-bottom: 2px solid transparent; white-space: nowrap; }
+.toptabs button:hover { color: var(--ink); }
+.toptabs button.on { color: var(--ink); border-color: var(--green); }
+.spacer { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.seg button { border: 0; background: none; padding: 6px 11px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--ink); color: #fff; }
+select.sel { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; }
+.sample { font-size: 11px; font-weight: 700; color: var(--orange); background: var(--orange-soft); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+
+.page { padding: 20px 24px 60px; max-width: 1400px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.card-h { padding: 13px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+.card-h h2 { margin: 0; font-size: 14.5px; }
+.card-h .sub { font-size: 12px; color: var(--ink-3); }
+.card-b { padding: 16px; }
+.btn { border: 1px solid var(--line); background: #fff; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.btn:hover { background: #f8fafc; }
+.btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.link { border: 0; background: none; color: var(--blue); font-weight: 600; font-size: 12.5px; padding: 0; }
+
+/* 数字カード */
+.kpis { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.kpi { padding: 16px; }
+.kpi .l { color: var(--ink-3); font-size: 12px; }
+.kpi .v { font-size: 26px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.kpi .v small { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-left: 2px; }
+.kpi .s { font-size: 12px; color: var(--ink-2); margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.kpi.hero { border-color: var(--green); background: linear-gradient(180deg, var(--green-soft), #fff 70%); }
+.kpi.hero .v { font-size: 40px; color: var(--green-dark); }
+.delta { font-weight: 700; font-size: 11.5px; padding: 1px 6px; border-radius: 5px; }
+.delta.good { color: var(--green-dark); background: var(--green-soft); }
+.delta.bad { color: var(--red); background: var(--red-soft); }
+.goalbar { height: 6px; background: #e9eee9; border-radius: 99px; margin-top: 10px; overflow: hidden; }
+.goalbar i { display: block; height: 100%; background: var(--green); border-radius: 99px; }
+
+.grid2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14px; margin-bottom: 14px; }
+.chart { width: 100%; height: 250px; display: block; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin-left: auto; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; padding: 7px 10px; border-radius: 7px; line-height: 1.6; z-index: 50; display: none; white-space: nowrap; }
+
+/* ファネル */
+.fn { display: grid; gap: 4px; }
+.fn-row { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 10px; }
+.fn-row .n { font-size: 12px; color: var(--ink-2); }
+.fn-bar { height: 34px; border-radius: 6px; background: var(--ink); color: #fff; display: flex; align-items: center; padding: 0 10px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 76px; font-size: 13px; }
+.fn-row.last .fn-bar { background: var(--green); }
+.fn-rate { font-size: 11.5px; color: var(--ink-3); padding: 1px 0 1px 88px; }
+.fn-rate b { color: var(--ink); }
+
+/* 状態チップ */
+.st { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.st.good { color: var(--green-dark); background: var(--green-soft); }
+.st.mid { color: var(--orange); background: var(--orange-soft); }
+.st.bad { color: var(--red); background: var(--red-soft); }
+
+/* クリエイティブのサムネ（実物の画像が入る場所） */
+.thumb { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px; font-weight: 800; line-height: 1.3; }
+.notag { color: #b26a00; font-weight: 600; }
+.thumb .fmt { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 700; background: rgba(0,0,0,.45); padding: 2px 6px; border-radius: 4px; }
+.thumb.s { width: 44px; height: 44px; padding: 0; font-size: 0; flex: none; }
+.thumb.s .fmt { display: none; }
+
+.toplist { display: grid; }
+.toprow { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; width: 100%; }
+.toprow:last-child { border-bottom: 0; }
+.toprow:hover { background: #fafaf8; }
+.toprow .rk { font-weight: 700; color: var(--ink-3); text-align: center; }
+.toprow .nm { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toprow .mt { font-size: 11.5px; color: var(--ink-3); }
+.toprow .big { font-weight: 700; font-size: 16px; text-align: right; }
+.toprow .big small { font-size: 11px; color: var(--ink-3); font-weight: 600; display: block; }
+
+.alert { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.alert:last-child { border-bottom: 0; }
+.alert .why { color: var(--ink-3); font-size: 12px; }
+#ntBtn { position: relative; }
+#ntBtn .nt-n { background: var(--red); color: #fff; font-size: 11px; border-radius: 9px; padding: 0 6px; line-height: 17px; min-width: 17px; text-align: center; }
+#ntBtn .nt-n[hidden] { display: none; }
+#ntPanel { position: fixed; top: 60px; right: 16px; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 80px); overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(22,27,36,.16); z-index: 30; }
+#ntPanel[hidden] { display: none; }
+.nt-h { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 8px; position: sticky; top: 0; background: #fff; }
+.nt-h b { font-size: 14px; } .nt-h span { font-size: 11.5px; color: var(--ink-3); }
+.nt-p { padding: 8px 16px; background: var(--bg); font-size: 12px; font-weight: 700; color: var(--ink-2); display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.nt-p label { margin-left: auto; font-weight: 600; color: var(--ink-3); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.nt-p input { width: 84px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 12px; text-align: right; background: #fff; }
+.nt-i { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.nt-i .t { display: flex; gap: 8px; align-items: flex-start; font-weight: 700; line-height: 1.5; } .nt-i .t .st { flex: none; margin-top: 1px; }
+.nt-i .why { color: var(--ink-3); font-size: 12px; margin: 4px 0 0; line-height: 1.6; }
+.nt-i .idea { margin: 8px 0 0; padding: 8px 10px; background: var(--bg); border-radius: 6px; font-size: 12.5px; line-height: 1.7; color: var(--ink-2); }
+.nt-i .idea b { color: var(--ink); }
+.nt-i .act { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.nt-f { padding: 10px 16px; font-size: 11.5px; color: var(--ink-3); line-height: 1.7; }
+
+/* ランキング */
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.toolbar .lbl { font-size: 12px; color: var(--ink-3); }
+.rank { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 12px; }
+.rc { padding: 0; text-align: left; overflow: hidden; display: block; width: 100%; }
+.rc:hover { border-color: var(--ink-3); }
+.rc.off .thumb { filter: blur(2px) brightness(.5) saturate(.5); }
+.rc.off .pad { opacity: .55; }
+.rc.off:hover .thumb { filter: brightness(.75) saturate(.8); } .rc.off:hover .pad { opacity: .85; }
+.rc .offbadge { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; letter-spacing: .08em; text-shadow: 0 1px 6px rgba(0,0,0,.6); pointer-events: none; }
+.tb tr.off td { opacity: .5; } .tb tr.off .thumb { filter: blur(1px) brightness(.55); }
+.offtag { margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--ink-3); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.rc .pad { padding: 10px 12px 12px; }
+.rc .thumb { border-radius: 0; font-size: 17px; padding: 14px; }
+.rc .rkbadge { position: absolute; top: 8px; left: 8px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 800; border-radius: 6px; padding: 2px 8px; }
+.rc .rkbadge.g { background: var(--green); color: #fff; }
+.rc .nm { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.rc .nm span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc .hero { display: flex; align-items: baseline; gap: 6px; margin-top: 8px; }
+.rc .hero b { font-size: 26px; font-weight: 600; color: var(--green-dark); }
+.rc .hero span { font-size: 11.5px; color: var(--ink-3); }
+.rc .ms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.rc .ms div { font-size: 10.5px; color: var(--ink-3); }
+.rc .ms b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; }
+.rc .lp { margin-top: 8px; font-size: 11.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tb th { text-align: right; font-size: 11.5px; color: var(--ink-3); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tb th:nth-child(-n+2), .tb td:nth-child(-n+2) { text-align: left; }
+.tb td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.tb tr:last-child td { border-bottom: 0; }
+.tb tbody tr { cursor: pointer; }
+.tb tbody tr:hover { background: #fafaf8; }
+.tb .cn { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+
+/* LP */
+.lpgrid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 14px; align-items: start; }
+.lpitem { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; border-left: 3px solid transparent; }
+.lpitem:last-child { border-bottom: 0; }
+.lpitem:hover { background: #fafaf8; }
+.lpitem.on { border-left-color: var(--green); background: var(--green-soft); }
+.lpitem .nm { font-weight: 700; font-size: 13.5px; display: flex; gap: 6px; align-items: center; }
+.lpitem .url { font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.lpitem .ms { display: flex; gap: 14px; margin-top: 8px; font-size: 11px; color: var(--ink-3); }
+.lpitem .ms b { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
+.tag { white-space: nowrap; flex: none; font-size: 10px; font-weight: 700; color: var(--blue); background: var(--blue-soft); padding: 1px 6px; border-radius: 4px; }
+.win { border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+.win-bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #efeeea; border-bottom: 1px solid var(--line); }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 11px; height: 11px; border-radius: 50%; background: #d5d3cc; }
+.win-url { flex: 1; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win { position: sticky; top: 72px; }
+.win-body { height: calc(100vh - 192px); min-height: 480px; overflow: hidden; background: #dddcd6; display: flex; justify-content: center; }
+.win-body.sp { padding: 18px 0; }
+.lpframe { width: 100%; background: #fff; height: max-content; }
+.lpframe img { display: block; width: 100%; height: auto; }
+.lpitem { position: relative; padding-right: 96px !important; }
+.lpitem .sw { position: absolute; right: 12px; top: 12px; width: 74px; height: 52px; border-radius: 5px; border: 1px solid var(--line); }
+.win-body.sp .lpframe { width: 402px; border-radius: 26px; overflow: hidden; border: 6px solid var(--ink); height: 100%; }
+.win-body .lpframe { height: 100%; }
+.lpgroup { padding: 8px 14px; font-size: 12px; font-weight: 700; background: #f8f7f4; border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; }
+.lpgroup:first-of-type { border-top: 0; }
+.lpgroup span { font-weight: 500; font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-body iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+/* LPの仮表示（本番ではここに実物のLPが出る） */
+.fake section { padding: 34px 28px; text-align: center; }
+.fake .fv { color: #fff; padding: 54px 28px; }
+.fake .fv p { margin: 0 0 10px; font-size: 13px; font-weight: 700; opacity: .9; }
+.fake .fv h3 { margin: 0; font-size: 30px; line-height: 1.35; font-weight: 800; }
+.win-body.sp .fake .fv h3 { font-size: 23px; }
+.fake .cta { display: inline-block; margin-top: 22px; background: var(--green); color: #fff; font-weight: 800; padding: 13px 34px; border-radius: 99px; font-size: 15px; }
+.fake h4 { margin: 0 0 16px; font-size: 18px; }
+.fake .bx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.win-body.sp .fake .bx { grid-template-columns: 1fr; }
+.fake .bx div { background: var(--bg); border-radius: 8px; height: 96px; }
+.fake .ln { height: 10px; background: #e9e8e3; border-radius: 99px; margin: 9px auto; }
+.fake .alt { background: var(--bg); }
+.fake .alt .bx div { background: #fff; }
+.lpside { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.lpitem .ms { flex-wrap: wrap; row-gap: 6px; }
+
+/* 詳細の引き出し */
+.shade { position: fixed; inset: 0; background: rgba(22,27,36,.4); z-index: 40; display: none; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); background: #fff; z-index: 41; transform: translateX(100%); transition: transform .2s; overflow-y: auto; border-left: 1px solid var(--line); }
+.drawer.open { transform: none; }
+.shade.open { display: block; }
+.dr-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
+.dr-h h2 { margin: 0; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-b { padding: 18px; display: grid; gap: 16px; }
+.dr-top { display: grid; grid-template-columns: 150px 1fr; gap: 14px; }
+.dr-top .thumb { font-size: 14px; }
+.dr-cr { background: #f1f0ec; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; justify-content: center; }
+.dr-cr img, .dr-cr video { display: block; max-width: 100%; max-height: 62vh; }
+.dr-cr.none { padding: 22px 14px; font-size: 12px; color: var(--ink-3); }
+.rc .adset { font-size: 11px; color: var(--ink-3); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-ttl { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 14px; border-bottom: 1px solid var(--line); }
+.win-ttl .sub { font-size: 11.5px; color: var(--ink-3); }
+.toprow > span { min-width: 0; }
+.toprow .nm, .toprow .mt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toprow .big { white-space: nowrap; flex: none; }
+.toprow .big small { white-space: nowrap; }
+.tr-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.tr-bar input { flex: 1; min-width: 180px; max-width: 320px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font: inherit; font-size: 13px; background: #fff; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--ink-2); }
+.chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chip small { opacity: .6; margin-left: 4px; }
+.trs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+.tr { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+.tr-emb { background: #f1f0ec; }
+.tr-emb iframe { display: block; width: 100%; border: 0; }
+.tr-emb.ig iframe { height: 560px; } .tr-emb.tt iframe { height: 580px; } .tr-emb.yt iframe { aspect-ratio: 9 / 16; height: auto; } .tr-emb.yt.wide iframe { aspect-ratio: 16 / 9; }
+.tr-link { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 26px 16px; font-size: 12px; color: var(--ink-3); }
+.tr-b { padding: 11px 14px 13px; }
+.tr-b .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.tr-b .memo { font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.tr-b .ft { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 11px; color: var(--ink-3); }
+.tr-b .ft a { margin-left: auto; color: var(--blue); font-weight: 600; text-decoration: none; }
+.tr-st { display: flex; gap: 14px; margin-bottom: 8px; font-size: 10.5px; color: var(--ink-3); }
+.tr-st b { display: block; font-size: 16px; color: var(--ink); font-weight: 600; }
+.tr-st span:first-child b { color: var(--green-dark); font-size: 19px; }
+.ai { border: 1px solid #bfe8cf; background: var(--green-soft); border-radius: 8px; padding: 12px 14px; }
+.ai-h b { display: block; font-size: 14px; } .ai-h span { font-size: 11.5px; color: var(--ink-2); }
+.ai-a { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.ai-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: var(--ink-2); }
+.ai-r > span { width: 78px; flex: none; }
+.ai-r .seg button { font-size: 12px; padding: 5px 10px; }
+.gn { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.gn i { flex-basis: 100%; font-style: normal; font-size: 10.5px; color: #8a8a85; margin-top: 4px; }
+.gn button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.gn button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ai-fx { font-style: normal; font-size: 11px; color: #8a8a85; }
+.kpi .fc label { display: inline-flex; align-items: center; gap: 4px; }
+.kpi .fc input { width: 78px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-variant-numeric: tabular-nums; }
+.deal-a { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.deal-n { font-size: 11.5px; color: var(--ink-2); flex: 1; min-width: 200px; }
+.deal-c { font-size: 12px; color: var(--green-dark); margin-top: 6px; }
+.ai-ok { margin-top: 6px; min-height: 0; }
+.ai-ok { font-size: 12px; color: var(--green-dark); font-weight: 600; }
+.ai textarea { width: 100%; height: 260px; margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font: 12px/1.6 ui-monospace, Menlo, monospace; background: #fff; resize: vertical; }
+.ai-n { font-size: 11px; color: var(--ink-3); margin-top: 8px; line-height: 1.6; }
+.adlib { margin-bottom: 16px; }
+.adlib-b { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px 4px; }
+.adlib-w { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 12.5px; background: #fff; }
+.adlib-w b { padding: 6px 10px; font-weight: 600; }
+.adlib-w a { padding: 6px 10px; border-left: 1px solid var(--line); color: var(--blue); text-decoration: none; font-weight: 600; }
+.adlib-w a:hover { background: #f3f6fd; }
+.adlib-n { padding: 6px 16px 14px; font-size: 11.5px; color: var(--ink-3); line-height: 1.6; }
+.rvq { flex: 0 1 240px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; background: #fff; }
+.tr-rule { font-size: 11.5px; color: var(--ink-3); margin: -6px 0 10px; }
+.tr-empty { border: 1px dashed #cfcec8; border-radius: 8px; padding: 34px 20px; text-align: center; color: var(--ink-2); font-size: 13px; line-height: 1.9; }
+#back { margin-right: 4px; white-space: nowrap; }
+#calBtn { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#calBtn.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+#cal { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 318px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; box-shadow: 0 10px 30px rgba(20,25,35,.14); }
+.cal-h { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.cal-h b { flex: 1; text-align: center; font-size: 14px; }
+.cal-h button { border: 1px solid var(--line); background: #fff; border-radius: 6px; width: 28px; height: 28px; }
+.cal-h button:disabled { opacity: .3; }
+.cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-g span { text-align: center; font-size: 10.5px; color: var(--ink-3); padding: 2px 0; }
+.cal-d { border: 1px solid transparent; background: #f6f5f1; border-radius: 6px; padding: 4px 0 3px; text-align: center; font-size: 12px; line-height: 1.25; min-height: 40px; }
+.cal-d small { display: block; font-size: 10px; color: var(--green-dark); font-weight: 600; }
+.cal-d:disabled { background: none; color: #c9c8c2; }
+.cal-d.in { background: var(--green-soft); border-color: #bfe8cf; }
+.cal-d.edge { background: var(--ink); color: #fff; border-color: var(--ink); } .cal-d.edge small { color: #9fe9bd; }
+.cal-f { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 11px; color: var(--ink-3); }
+.cal-f button { margin-left: auto; }
+.rail-sec { font-size: 10.5px; color: #6f7a8c; padding: 14px 12px 4px; letter-spacing: .08em; }
+.rail-item.sub { font-size: 12.5px; padding-left: 14px; }
+.rail-item.sub .dot { width: 6px; height: 6px; border-radius: 50%; background: #55607a; flex: none; margin: 0 9px 0 5px; }
+.rail-item.sub.on .dot { background: var(--green); }
+.rail-item.sub span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pjs { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.pj { text-align: left; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; width: 100%; overflow: hidden; }
+.pjs { align-items: stretch; }
+.pj-sp { margin-top: auto; }
+.pj-f span { white-space: nowrap; }
+.pj-x { display: flex; gap: 14px; padding: 2px 16px 8px; font-size: 11px; color: var(--ink-3); }
+.pj-x b { color: var(--ink); font-size: 13px; font-weight: 600; margin-left: 4px; }
+.ext { margin: 14px 0; }
+.pj-f { flex-wrap: wrap; row-gap: 4px; }
+.ext .mgrid { grid-template-columns: repeat(5, 1fr); padding: 14px 16px; }
+.ext .mgrid b { font-size: 20px; }
+.pj:hover { border-color: #c9c8c2; }
+.pj-h { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.pj-h b { font-size: 15.5px; display: block; }
+.pj-h span { font-size: 11.5px; color: var(--ink-3); display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-m { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 10px; padding: 12px 16px 6px; }
+.pj-m div { font-size: 11px; color: var(--ink-3); }
+.pj-m b { display: block; font-size: 17px; color: var(--ink); font-weight: 600; margin-top: 1px; white-space: nowrap; }
+.pj-m div:first-child b { font-size: 26px; color: var(--green-dark); }
+.pj-sp { padding: 4px 16px 0; }
+.pj-f { display: flex; align-items: center; gap: 6px; padding: 10px 16px 14px; font-size: 11.5px; color: var(--ink-3); }
+.pj-f .thumb.s { width: 34px; height: 34px; border-radius: 5px; }
+.pj-f .go { margin-left: auto; color: var(--blue); font-weight: 600; }
+.pj-w { margin: 0 16px 10px; padding: 6px 9px; font-size: 11px; background: #fff6e5; color: #a45e00; border-radius: 6px; }
+.lpstage { display: flex; align-items: center; gap: 7px; padding: 9px 14px 3px; font-size: 11px; font-weight: 700; color: var(--ink-2); }
+.lpstage i { font-style: normal; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 10px; display: grid; place-items: center; }
+.lpi { display: flex; gap: 11px; align-items: flex-start; width: 100%; text-align: left; padding: 8px 14px 9px 11px; border: 0; border-left: 3px solid transparent; background: none; }
+.lpi:hover { background: #fafaf8; }
+.lpi.on { border-left-color: var(--green); background: var(--green-soft); }
+.lpi .sw { flex: none; width: 76px; height: 52px; border-radius: 5px; border: 1px solid var(--line); }
+.lpi .tx { flex: 1; min-width: 0; display: block; }
+.lpi .nm { display: block; font-size: 13px; font-weight: 700; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpi .url { display: block; font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+.lpi .ms { display: flex; gap: 12px; margin-top: 6px; font-size: 10.5px; color: var(--ink-3); }
+.lpi .ms span { white-space: nowrap; }
+.lpi .ms b { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
+.lpi .ms.none { display: block; font-size: 11px; }
+.lpside .card { padding-bottom: 6px; }
+.tag.stage { background: #eef6ef; color: var(--green-dark); }
+.lpitem .ms.note { display: block; font-size: 11.5px; color: var(--ink-3); }
+.mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mgrid div { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 11px; color: var(--ink-3); }
+.mgrid b { display: block; font-size: 16px; color: var(--ink); font-weight: 600; margin-top: 2px; }
+.sec-t { font-size: 12px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+.lpmini { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.lpmini .sw { width: 64px; height: 44px; border-radius: 5px; flex: none; border: 1px solid var(--line); }
+
+@media (max-width: 1100px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.hero { grid-column: 1 / -1; }
+  .grid2, .lpgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; } .rail { display: none; }
+  .topbar { height: auto; flex-wrap: wrap; padding: 10px 16px 0; row-gap: 6px; }
+  .toptabs { order: 9; width: 100%; margin: 0; height: 38px; overflow-x: auto; }
+  .page { padding: 16px; } .win { position: static; } .win-body { height: 480px; }
+  .dr-top { grid-template-columns: 110px 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="メニュー">
+    <div class="rail-head"><span class="mark">H</span>Harukaze<br>広告ツール</div>
+    <button class="rail-item" data-home="1" id="railHome"><span class="rail-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>導線まとめ</button>
+    <div class="rail-sec">導線</div>
+    <div id="railProj"></div>
+    <div id="railAuth"></div>
+    <div class="rail-foot">データ更新：<span id="src">Grok Bot</span><br><span id="updated"></span><div id="tok"></div><button class="btn" id="refBtn" style="margin-top:8px;width:100%;justify-content:center">数値を最新にする</button><div id="refMsg" style="margin-top:4px"></div></div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn" id="back" data-home="1" style="display:none">← 導線まとめ</button>
+      <h1 id="ttl"></h1>
+      <div class="toptabs" role="tablist" id="tabs">
+        <button data-go="dash" class="on">ダッシュボード</button>
+        <button data-go="rank">クリエイティブ</button>
+        <button data-go="lp">LP</button>
+        <button data-go="post" id="tabPost" style="display:none">入稿</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="sample">デモ（数字は架空です）</span>
+      <button class="btn" id="ntBtn" data-nt="1" aria-label="通知">🔔 通知 <span class="nt-n" id="ntN" hidden></span></button>
+      <div id="periodWrap" style="display:flex;gap:8px;align-items:center;position:relative">
+        <div class="seg" id="period" aria-label="期間">
+          <button data-d="1">今日</button><button data-d="7">7日</button><button data-d="14" class="on">14日</button><button data-d="30">30日</button>
+        </div>
+        <button class="btn" id="calBtn" data-cal="1" aria-label="日付を選ぶ"></button>
+        <div id="cal" hidden></div>
+      </div>
+    </header>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+
+<div id="ntPanel" hidden aria-label="通知"></div>
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-label="クリエイティブの詳細"></aside>
+<div class="tip" id="tip"></div>
+
+<script>
+window.LP_THUMBS = {};
+</script>
+<script>
+/* ============================================================
+   データの形（Grok Bot がここに入れる）
+   AD_DATA = {
+     updatedAt, targetCpa（リストイン単価の目標・円）, monthlyGoal（月のリストイン目標）,
+     campaigns: [{id, name}],
+     lps: [{id（UTAGEのステップID）, name, group（導線名）, funnel（UTAGEのファネル名）, url（公開URL。ウィンドウにそのまま表示する）, source:'UTAGE'}],
+     creatives: [{id, name, format, campaignId, lpId, color, copy, imageUrl?,
+                  daily: [{date, spend, imp, click, lpview, listin}]}]
+   }
+   下はその形に合わせた仮の数字。
+   ============================================================ */
+let AD_DATA = (() => {
+  let seed = 20261123;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const DAYS = 60, today = new Date(2026, 10, 23);
+  const dates = [...Array(DAYS)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() - (DAYS - 1 - i)); return d; });
+  /* UTAGEのAPI（funnel_list → funnel_step_list）で取った実物。id はステップID、url は公開URL */
+  const lps = [
+    { id: 'spj6vFEFcDEW', name: 'オプトインLP1', group: '直個別', funnel: 'FB広告用 直個別動線', url: 'https://example.com/lp/spj6vFEFcDEW', source: 'UTAGE' },
+    { id: 'scStnbMYCLNB', name: 'オプトインLP（3/22修正版）', group: '直個別', funnel: 'FB広告用 直個別動線', url: 'https://example.com/lp/scStnbMYCLNB', source: 'UTAGE' },
+    { id: 'V7uKVlkSBOz2', name: '15分OTO オファーページ', group: '直個別', funnel: 'FB広告用 直個別動線', url: 'https://example.com/lp/V7uKVlkSBOz2', source: 'UTAGE', stage: '登録後のVSL', entry: false },
+    { id: '9WbekWYiJNGc', name: 'AI自動化実演セミナー LP（録画視聴回）', group: 'エバーセミナー', funnel: 'sub.dezajuku.jp', url: 'https://example.com/lp/9WbekWYiJNGc', source: 'UTAGE' },
+  ];
+  const campaigns = [{ id: 'c1', name: 'エバーセミナー' }, { id: 'c2', name: '直個別' }];
+  const defs = [
+    ['A01', '外注費ゼロ訴求', '静止画', 'c1', '9WbekWYiJNGc', 9000, .021, .062, '外注費、\nまだ払ってる？', '#1d2433,#2f6fed'],
+    ['A02', 'ビフォーアフター', '静止画', 'c1', '9WbekWYiJNGc', 8000, .026, .071, 'AIで作ると\nこう変わる', '#e2452c,#f3be72'],
+    ['A03', '講師の顔出し', '動画', 'c1', '9WbekWYiJNGc', 12000, .017, .048, '3億売った\nデザインの話', '#3b2a6b,#8dbdf0'],
+    ['A04', '実演15秒', '動画', 'c1', '9WbekWYiJNGc', 7000, .031, .058, '15秒で\nバナー完成', '#0f3d2e,#06c755'],
+    ['A05', '受講生の声', '静止画', 'c1', '9WbekWYiJNGc', 5000, .014, .035, '未経験から\n月30万', '#7a2e4a,#f1a38c'],
+    ['A06', '不安訴求', '静止画', 'c1', '9WbekWYiJNGc', 6000, .011, .024, 'その資料、\n損してます', '#40444d,#8a93a6'],
+    ['B01', '月額の安さ', '静止画', 'c2', 'spj6vFEFcDEW', 4000, .019, .041, '月額で\nデザイナー1人分', '#e2452c,#f1a38c'],
+    ['B02', '機能デモ', '動画', 'c2', 'spj6vFEFcDEW', 5000, .024, .052, '打つだけで\nLPができる', '#1d2433,#06c755'],
+    ['B03', '作品集', '静止画', 'c2', 'spj6vFEFcDEW', 3000, .013, .022, 'みんなの\n作品6,885件', '#2f6fed,#cfe5f7'],
+    ['C01', '内製化の事例', '静止画', 'c2', 'scStnbMYCLNB', 4000, .009, .038, '制作費\n年600万を削減', '#0f3d2e,#8dbdf0'],
+    ['C02', '担当者向け', '静止画', 'c2', 'scStnbMYCLNB', 3000, .008, .019, '社内デザイナー\n1人でも回る', '#40444d,#f3be72'],
+    ['C03', '相談訴求', '動画', 'c2', 'scStnbMYCLNB', 3000, .012, .045, '45分で\n道筋が見える', '#3b2a6b,#f1a38c'],
+  ];
+  const creatives = defs.map(([id, name, format, campaignId, lpId, spend, ctr, cvr, copy, col]) => {
+    const drift = (rnd() - .5) * .012;
+    return {
+      id, name: id + '_' + name, format, campaignId, lpId, copy, color: `linear-gradient(135deg,${col})`,
+      daily: dates.map((d, i) => {
+        const w = [0, 6].includes(d.getDay()) ? 1.15 : 1, t = 1 + drift * (i - DAYS / 2);
+        const s = Math.round(spend * w * (.8 + rnd() * .4));
+        const imp = Math.round(s / (1.1 + rnd() * .5) * 1000 / 1000 * 1.0);
+        const click = Math.round(imp * ctr * t * (.75 + rnd() * .5));
+        const lpview = Math.round(click * (.78 + rnd() * .1));
+        const listin = Math.round(click * cvr * t * (.6 + rnd() * .8));
+        return { date: d, spend: s, imp, click, lpview, listin };
+      }),
+    };
+  });
+  return { updatedAt: '11/23 20:30', targetCpa: 3000, monthlyGoal: 4000, campaigns, lps, creatives };
+})();
+
+/* ---------- 集計 ---------- */
+/* 外から来たデータ（data.json）を画面用に整える：日付は文字→日付、古い順に並べる、色が無ければ灰色 */
+/* スプレッドシートなど、Meta以外から来る数字（LINEリスト・個別予約・成約・売上）を、今見ている期間で合計する */
+function ext(p, prev) {
+  if (!p.extra || !AD_DATA.creatives.length) return null;
+  const all = AD_DATA.creatives[0].daily, wset = new Set(all.slice(...win(prev)).map(d => +d.date));
+  const t = { line: 0, booking: 0, deals: 0, paid: 0, billed: 0 };
+  p.extra.daily.forEach(r => { if (wset.has(+r.date)) for (const k in t) t[k] += +r[k] || 0; });
+  return t;
+}
+function ensureProjects(d) {
+  d.projects = d.projects || [];
+  const lpG = id => (d.lps.find(l => l.id === id) || {}).group;
+  d.campaigns.forEach(c => { if (!d.projects.some(p => p.campaignIds.includes(c.id))) d.projects.push({ id: 'c' + c.id, name: c.name, campaignIds: [c.id], lpGroups: [...new Set(d.creatives.filter(x => x.campaignId === c.id).map(x => lpG(x.lpId)).filter(Boolean))] }); });
+}
+function normalize(d) {
+  const day = v => { const [y, m, dd] = String(v).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, dd); };
+  /* どの広告も「最新日までの60日」に日付をそろえる。数字が無い日は0（途中から始めた広告・止めた広告があっても日付がずれない） */
+  const end = new Date(Math.max(...d.creatives.flatMap(c => (c.daily || []).map(r => +day(r.date)))));
+  const cal = [...Array(60)].map((_, i) => new Date(end.getFullYear(), end.getMonth(), end.getDate() - 59 + i));
+  d.creatives.forEach(c => {
+    const by = new Map((c.daily || []).map(r => [+day(r.date), r]));
+    c.daily = cal.map(dt => { const r = by.get(+dt) || {}; return { date: dt, spend: +r.spend || 0, imp: +r.imp || 0, click: +r.click || 0, lpview: +r.lpview || 0, listin: +r.listin || 0 }; });
+    c.color = c.color || 'linear-gradient(135deg,#40444d,#8a93a6)'; c.copy = c.copy || ''; c.format = c.format || '';
+  });
+  /* 同じ名前の広告が複数ある時（別の広告セットで同じ広告を出している時）は、広告セット名を後ろに付けて見分ける */
+  const cnt = {}; d.creatives.forEach(c => cnt[c.name] = (cnt[c.name] || 0) + 1);
+  d.creatives.forEach(c => { c.dup = cnt[c.name] > 1 && !!c.adset; });
+  d.creatives.forEach(c => { if (c.dup) c.name += '｜' + c.adset; });
+  /* 広告アカウントが2つ以上ある時は、キャンペーン名の前にアカウント名を付ける */
+  /* 導線（プロジェクト）＝キャンペーンのまとまり。data.json に無いキャンペーンは、1キャンペーン＝1導線で自動で足す */
+  ensureProjects(d);
+  const dd = v => { const [y, m, x] = String(v).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, x); };
+  d.projects.forEach(p => { if (p.extra) p.extra.daily.forEach(r => r.date = dd(r.date)); });
+  if (new Set(d.campaigns.map(c => c.account || '')).size > 1) d.campaigns.forEach(c => { if (c.account) c.name = c.account + ' / ' + c.name; });
+  const u = new Date(d.updatedAt);
+  if (!isNaN(u)) d.updatedAt = `${u.getMonth() + 1}/${u.getDate()} ${String(u.getHours()).padStart(2, '0')}:${String(u.getMinutes()).padStart(2, '0')}`;
+  return d;
+}
+const S = { view: 'home', proj: null, days: 14, sort: 'listin', mode: 'card', lp: null, dev: 'pc' };
+const $ = (s, r = document) => r.querySelector(s);
+const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+const int = n => Math.round(n).toLocaleString('ja-JP');
+const pct = (n, d = 2) => (n * 100).toFixed(d) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const md = d => (d.getMonth() + 1) + '/' + d.getDate();
+const sum = rows => rows.reduce((a, r) => { for (const k of ['spend', 'imp', 'click', 'lpview', 'listin']) a[k] += r[k]; return a; }, { spend: 0, imp: 0, click: 0, lpview: 0, listin: 0 });
+const derive = t => ({ ...t, ctr: t.imp ? t.click / t.imp : 0, cvr: t.click ? t.listin / t.click : 0, cpa: t.listin ? t.spend / t.listin : Infinity, cpc: t.click ? t.spend / t.click : 0 });
+const P = () => AD_DATA.projects.find(p => p.id === S.proj);
+const inCamp = c => !S.proj || P().campaignIds.includes(c.campaignId);
+const lpsNow = () => S.proj ? AD_DATA.lps.filter(l => P().lpGroups.includes(l.group)) : AD_DATA.lps;
+function enter(id) { S.proj = id; if (S.view === 'home' || S.view === 'trend') S.view = 'dash'; const ls = lpsNow(); const used = new Set(AD_DATA.creatives.filter(inCamp).map(c => c.lpId)); S.lp = (ls.find(l => used.has(l.id)) || ls[0] || AD_DATA.lps[0]).id; }
+/* 期間は「最後の日（end）」と「日数（days）」で持つ。カレンダーで選んだ時は custom */
+const LEN = () => AD_DATA.creatives[0] ? AD_DATA.creatives[0].daily.length : 0;
+const endIx = () => S.end == null ? LEN() - 1 : S.end;
+const win = prev => { const b = endIx() + 1 - (prev ? S.days : 0); return [Math.max(0, b - S.days), Math.max(0, b)]; };
+const slice = (c, prev) => c.daily.slice(...win(prev));
+const dateAt = i => AD_DATA.creatives[0].daily[i].date;
+const rangeTxt = () => S.days === 1 ? md(dateAt(endIx())) : `${md(dateAt(Math.max(0, endIx() - S.days + 1)))}〜${md(dateAt(endIx()))}`;
+const perLbl = () => S.custom ? rangeTxt() : S.days === 1 ? '今日' : `${S.days}日`;
+const prevLbl = () => S.days === 1 ? '前日比' : `前の${S.days}日比`;
+const recent = () => S.custom ? rangeTxt() : S.days === 1 ? '今日' : '直近' + S.days + '日';
+/* グラフに出す日の並び。選んだ期間が短い時は、前後が分かるよう14日分を出して選んだ日だけ濃くする */
+const chartIx = () => { const b = endIx() + 1, n = Math.max(S.days, 14), a = Math.max(0, b - n), [sa, sb] = win(); return [...Array(b - a)].map((_, k) => ({ i: a + k, sel: a + k >= sa && a + k < sb })); };
+/* カレンダー：日ごとのリストイン数を小さく出す。1日押すとその日、続けて別の日を押すと期間 */
+function calHtml() {
+  const n = LEN(), first = dateAt(0), last = dateAt(n - 1), cs = AD_DATA.creatives.filter(inCamp);
+  const m = S.calM || new Date(dateAt(endIx()).getFullYear(), dateAt(endIx()).getMonth(), 1);
+  const ixOf = new Map([...Array(n)].map((_, i) => [+dateAt(i), i])), [sa, sb] = win();
+  const dim = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), lead = m.getDay();
+  const prevOk = m > new Date(first.getFullYear(), first.getMonth(), 1), nextOk = m < new Date(last.getFullYear(), last.getMonth(), 1);
+  let g = ['日', '月', '火', '水', '木', '金', '土'].map(w => `<span>${w}</span>`).join('') + '<i></i>'.repeat(lead);
+  for (let d = 1; d <= dim; d++) { const i = ixOf.get(+new Date(m.getFullYear(), m.getMonth(), d));
+    if (i == null) { g += `<button class="cal-d" disabled>${d}</button>`; continue; }
+    const v = cs.reduce((a, c) => a + c.daily[i].listin, 0), inn = i >= sa && i < sb, edge = inn && (i === sa || i === sb - 1);
+    g += `<button class="cal-d ${inn ? 'in' : ''} ${edge ? 'edge' : ''}" data-day="${i}">${d}<small>${v || '·'}</small></button>`; }
+  return `<div class="cal-h"><button data-calm="-1" ${prevOk ? '' : 'disabled'}>‹</button><b>${m.getFullYear()}年${m.getMonth() + 1}月</b><button data-calm="1" ${nextOk ? '' : 'disabled'}>›</button></div>
+    <div class="cal-g">${g}</div>
+    <div class="cal-f"><span>${S.pick != null ? '続けて別の日を押すと期間になります' : '日を押すとその日。数字はリストイン数'}</span><button class="btn" data-calx="1">閉じる</button></div>`;
+}
+const stat = (c, prev) => derive(sum(slice(c, prev)));
+/* 登録をMetaでほぼ計測できていない導線かどうか（全期間で見る）。クリックは多いのに、LP到達も登録もほとんど記録が無い時 */
+const unmeasured = cs => { const t = sum(cs.flatMap(c => c.daily)); return t.click > 200 && t.lpview / t.click < .05 && t.listin < 5; };
+const lpOf = id => AD_DATA.lps.find(l => l.id === id);
+/* 目標の数字（targetCpa・monthlyGoal）が入っていない時は、好調／停止候補などの判定や目標の線を出さない */
+const hasT = () => AD_DATA.targetCpa > 0;
+const stTag = m => hasT() ? `<span class="st ${status(m)[0]}">${status(m)[1]}</span>` : '';
+const status = m => !isFinite(m.cpa) || m.cpa > AD_DATA.targetCpa * 1.5 ? ['bad', '停止候補'] : m.cpa > AD_DATA.targetCpa ? ['mid', '様子見'] : ['good', '好調'];
+const lpSw = l => { const t = imgOk(l.thumbUrl) ? esc(encodeURI(l.thumbUrl)) : window.LP_THUMBS && LP_THUMBS[l.id]; return `<span class="sw" style="background:${t ? `url('${t}') top/cover` : '#e9e8e3'}"></span>`; };
+const cpaTxt = m => isFinite(m.cpa) ? yen(m.cpa) : '—';
+/* 画像・動画の場所は https のURLか、このフォルダからの相対パス（例 creatives/a01.jpg）だけ受け付ける */
+const imgOk = u => /^https:\/\/[^\s'"<>]+$/.test(u || '') || /^[\w\-./%]+$/.test(u || '') && !/^\/|\.\./.test(u);
+const srcOf = u => /^https:\/\//.test(u) ? u : encodeURI(u);
+const thumb = (c, cls = '') => imgOk(c.imageUrl)
+  ? `<div class="thumb ${cls}" style="background:#e9e8e3 url('${esc(encodeURI(c.imageUrl))}') center/cover"><span class="fmt">${esc(c.format)}</span></div>`
+  : `<div class="thumb ${cls}" style="background:${esc(c.color)}"><span class="fmt">${esc(c.format)}</span>${esc(c.copy).replace(/\n/g, '<br>')}</div>`;
+function delta(now, prev, lowerIsGood) {
+  if (!prev || !isFinite(prev) || !isFinite(now)) return '';
+  const r = (now - prev) / prev, good = lowerIsGood ? r <= 0 : r >= 0;
+  return `<span class="delta ${good ? 'good' : 'bad'}">${r >= 0 ? '+' : ''}${(r * 100).toFixed(0)}%</span>`;
+}
+/* 停止済み＝Metaで広告・広告セット・キャンペーンのどれかが止まっている（または削除・不承認）。status が無い古いデータでは判定しない */
+const isOff = c => /PAUSED|ARCHIVED|DELETED|DISAPPROVED/.test(c.status || '');
+function ranked() {
+  const list = AD_DATA.creatives.filter(inCamp).map(c => ({ c, m: stat(c) }));
+  const key = S.sort;
+  list.sort((a, b) => (isOff(a.c) - isOff(b.c)) || (key === 'cpa' ? a.m.cpa - b.m.cpa : b.m[key] - a.m[key]));  /* 停止済みは、成績にかかわらず下へ */
+  return list;
+}
+
+/* ---------- トレンド（他社の広告と、その飛び先のLP） ----------
+   rivals.json に、決めた会社が今出している広告を「表示が多い順」で入れてある（Metaの広告ライブラリの並び）。
+   広告費は公開されていないので、順位・配信が続いている日数・同じ広告の本数で「伸びているか」を見る。
+   画像は1コマ目を小さくして rivals/ に置く。動画本体は置かず、広告ライブラリで再生する。LPはコピーせず、相手のページをそのまま枠の中に出す。 */
+const ADLIB_WORDS = ['AI 副業', '生成AI 講座', 'AI スクール', 'Webデザイン スクール', 'デザイン 講座', '在宅ワーク', '副業 スクール', 'SNS運用 講座', '動画編集 スクール', '無料セミナー AI'];
+/* 広告費は公開されていないので、代わりに「長く配信が続いている＝止められていない＝当たっている可能性が高い」で絞る。
+   配信開始日が N日以上前で、今も配信中の広告だけを開く */
+/* 決まった会社の広告だけを見る時の一覧。id は広告ライブラリの広告主（Facebookページ）の番号。足す時はここに1行 */
+const ADLIB_ADV = [];  /* Facebookページの番号とは別物。広告ライブラリの page_id を入れる */
+const AL = { w: ADLIB_WORDS[0], days: 60, media: 'video', adv: '' };
+function adlib() {
+  const p = new URLSearchParams({ active_status: 'active', ad_type: 'all', country: 'JP', is_targeted_country: 'false', media_type: AL.media, ...(AL.adv ? { search_type: 'page', view_all_page_id: AL.adv } : { search_type: 'keyword_unordered', q: AL.w }) });
+  if (AL.days) { const d = new Date(Date.now() - AL.days * 864e5); p.set('start_date[max]', d.toISOString().slice(0, 10)); }
+  p.set('sort_data[mode]', 'total_impressions'); p.set('sort_data[direction]', 'desc');
+  return 'https://www.facebook.com/ads/library/?' + p.toString();
+}
+const REPO = 'https://example.com';
+const CLAUDE_URL = 'claude://code/new';
+const CODEX_URL = 'codex://threads/new';
+let RIV = { items: [], lps: [], advertisers: [] };
+const R = { tab: 'ads', adv: '', sort: 'rank', lp: '', q: '', only: '' };
+const rvDays = t => Math.max(1, Math.round((Date.now() - new Date(t.start + 'T00:00:00+09:00')) / 864e5));
+const rvLib = t => 'https://www.facebook.com/ads/library/?id=' + encodeURIComponent(t.id);
+const rvLp = u => (RIV.lps || []).find(l => l.url === u) || { url: u, title: '' };
+const rvLpName = u => rvLp(u).title || String(u).replace(/^https?:\/\//, '');
+const rvThumb = (t, cls = '') => imgOk(t.thumb)
+  ? `<div class="thumb ${cls}" style="background:#e9e8e3 url('${esc(encodeURI(t.thumb))}') center/cover"><span class="fmt">${esc(t.format)}</span></div>`
+  : `<div class="thumb ${cls}" style="background:linear-gradient(135deg,#40444d,#8a93a6)"><span class="fmt">${esc(t.format)}</span>${esc(t.title || '').slice(0, 24)}</div>`;
+const rvName = t => t.title || String(t.body || '').split('\n')[0].slice(0, 40) || '（見出しなし）';
+function rvList() {
+  const q = R.q.trim().toLowerCase();
+  const list = (RIV.items || []).filter(t => (!R.adv || t.page === R.adv) && (!R.only || t.link === R.only) && (!q || [t.title, t.body, t.page, t.link].join(' ').toLowerCase().includes(q)));
+  const key = { rank: (x, y) => x.rank - y.rank, days: (x, y) => rvDays(y) - rvDays(x), copies: (x, y) => y.copies - x.copies }[R.sort];
+  return list.sort((x, y) => key(x, y) || x.rank - y.rank);
+}
+function viewTrend() {
+  const aseg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-al="${k}" data-av="${v}" class="${String(AL[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const lib = `<div class="card adlib"><div class="card-h"><h2>他社の当たっている広告を探す</h2><span class="sub">Metaの広告ライブラリ ・ 日本 ・ 今も配信中</span></div>
+    <div class="adlib-b">
+      <select class="sel" id="ala" aria-label="広告主"><option value="">言葉で探す</option>${ADLIB_ADV.map(([id, n]) => `<option value="${id}" ${id === AL.adv ? 'selected' : ''}>${esc(n)}の広告</option>`).join('')}</select>
+      ${AL.adv ? '' : `<select class="sel" id="alw" aria-label="探す言葉">${ADLIB_WORDS.map(w => `<option ${w === AL.w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`}
+      ${aseg('days', [[90, '90日以上 配信中'], [60, '60日以上'], [30, '30日以上'], [0, 'すべて']])}
+      ${aseg('media', [['video', '動画'], ['image', '画像'], ['all', '両方']])}
+      <a class="btn primary" href="${esc(adlib())}" target="_blank" rel="noopener">広告ライブラリで開く ↗</a>
+    </div>
+    <div class="adlib-n">他社の広告費は、Metaが公開していないので見られません。代わりに「長く配信が続いている広告」で絞ります。成果の出ない広告は止められるので、60日・90日と続いている広告は、当たっている可能性が高い広告です。会社を選ぶと、その会社が今出している広告を、表示が多い順（＝伸びている順）に開きます。広告を開くと、飛び先のLPも見られます。</div></div>`;
+  const all = RIV.items || [];
+  const tabs = `<div class="toolbar"><div class="seg"><button data-rk="tab" data-rv="ads" class="${R.tab === 'ads' ? 'on' : ''}">広告</button><button data-rk="tab" data-rv="lp" class="${R.tab === 'lp' ? 'on' : ''}">飛び先のLP</button></div>
+    <span class="spacer"></span><span class="lbl">${all.length}本 ・ ${esc(RIV.updatedAt || '')} 時点 ・ ${esc(RIV.source || '')}</span></div>`;
+  if (!all.length) return tabs + `<div class="tr-empty"><b>まだ1件も入っていません。</b><br>見たい会社を伝えると、その会社が今出している広告を、伸びている順に入れます。</div>` + lib;
+  if (R.tab === 'lp') {
+    const lps = [...new Set(all.map(t => t.link).filter(Boolean))].map(u => ({ u, ads: all.filter(t => t.link === u).sort((x, y) => x.rank - y.rank) })).sort((x, y) => y.ads.length - x.ads.length);
+    const cur = lps.find(l => l.u === R.lp) || lps[0];
+    return tabs + `<div class="lpgrid">
+    <div class="lpside">
+      <div class="card"><div class="card-h"><h2>飛び先のLP</h2><span class="sub">${lps.length}本 ・ 広告が多い順</span></div>
+        ${lps.map(l => `<button class="lpi ${l.u === cur.u ? 'on' : ''}" data-rk="lp" data-rv="${esc(l.u)}">${rvThumb(l.ads[0], 's')}
+          <span class="tx"><b class="nm">${esc(rvLpName(l.u))}</b><span class="url">${esc(l.u.replace(/^https?:\/\//, ''))}</span>
+          <span class="ms"><span>広告<b class="num">${l.ads.length}</b></span><span>最高順位<b class="num">${l.ads[0].rank}位</b></span><span>最長<b class="num">${Math.max(...l.ads.map(rvDays))}日</b></span></span></span></button>`).join('')}</div>
+      <div class="card"><div class="card-h"><h2>このLPに流している広告</h2><span class="sub">${cur.ads.length}本</span></div>
+        <div class="toplist">${cur.ads.map(t => `
+          <button class="toprow" data-rvad="${esc(t.id)}"><span class="rk">${t.rank}</span>${rvThumb(t, 's')}
+            <span><div class="nm">${esc(rvName(t))}</div><div class="mt">${esc(t.by || t.page)} ・ ${esc(t.start)}から</div></span><span></span>
+            <span class="big num">${rvDays(t)}<small>日 配信中</small></span></button>`).join('')}</div></div>
+    </div>
+    <div class="win">
+      <div class="win-ttl"><b>${esc(rvLpName(cur.u))}</b><span class="sub">${esc(cur.ads[0].page)} ・ 広告 ${cur.ads.length}本</span></div>
+      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="win-url">${esc(cur.u)}</span>
+        <div class="seg"><button data-dev="pc" class="${S.dev === 'pc' ? 'on' : ''}">PC</button><button data-dev="sp" class="${S.dev === 'sp' ? 'on' : ''}">スマホ</button></div>
+        <a class="btn" href="${esc(cur.u)}" target="_blank" rel="noopener noreferrer">別タブで開く ↗</a></div>
+      <div class="win-body ${S.dev}"><div class="lpframe"><iframe src="${esc(cur.u)}" title="${esc(rvLpName(cur.u))}" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>
+    </div>
+  </div>`;
+  }
+  const list = rvList();
+  const advs = [...new Set(all.map(t => t.page))];
+  const chip = (v, l, n) => `<button class="chip ${R.adv === v ? 'on' : ''}" data-rk="adv" data-rv="${esc(v)}">${esc(l)}<small>${n}</small></button>`;
+  const sorts = [['rank', '伸びている順'], ['days', '長く続いている'], ['copies', '同じ広告が多い']];
+  const bar = `<div class="toolbar"><span class="lbl">並び順</span>
+    <div class="seg">${sorts.map(([k, l]) => `<button data-rk="sort" data-rv="${k}" class="${R.sort === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <input id="rvq" type="search" class="rvq" placeholder="見出し・本文で探す" value="${esc(R.q)}">
+    <span class="spacer"></span><span class="lbl">${list.length} / ${all.length}本</span></div>
+    <div class="tr-bar">${chip('', 'すべての会社', all.length)}${advs.map(v => chip(v, v, all.filter(t => t.page === v).length)).join('')}
+      ${R.only ? `<button class="chip on" data-rk="only" data-rv="">LP：${esc(rvLpName(R.only))} ✕</button>` : ''}</div>
+    <div class="tr-rule">「伸びている順」は、Metaの広告ライブラリで表示が多い順です（会社ごとの順位）。広告費は公開されていないので、順位・配信が続いている日数・同じ広告を何本出しているかで見ます。成果の出ない広告は止められるので、長く続いている広告ほど当たっている可能性が高いです。</div>`;
+  return tabs + bar + (list.length ? `<div class="rank">${list.map(t => `
+    <button class="card rc" data-rvad="${esc(t.id)}">
+      <div style="position:relative">${rvThumb(t)}<span class="rkbadge ${t.rank <= 3 ? 'g' : ''}">${t.rank}位</span></div>
+      <div class="pad">
+        <div class="nm"><span>${esc(rvName(t))}</span></div><div class="adset">${esc(t.page)}${t.by && t.by !== t.page ? ' ・ 名義：' + esc(t.by) : ''}</div>
+        <div class="hero"><b class="num">${rvDays(t)}</b><span>日 配信中 ・ ${esc(t.start.slice(5).replace('-', '/'))}から</span></div>
+        <div class="ms"><div>同じ広告<b class="num">${int(t.copies)}本</b></div><div>配信面<b class="num">${(t.platforms || []).map(x => ({ FACEBOOK: 'FB', INSTAGRAM: 'IG', MESSENGER: 'MSG', AUDIENCE_NETWORK: 'AN', THREADS: 'TH' }[x] || x)).join('・') || '—'}</b></div><div>ボタン<b class="num" style="font-size:11.5px">${esc(t.cta || '—')}</b></div></div>
+        <div class="lp">${t.link ? '→ LP ' + esc(rvLpName(t.link)) : '→ 広告の中のフォーム（LPなし）'}</div>
+      </div>
+    </button>`).join('')}</div>` : `<div class="tr-empty">条件に合う広告がありません。</div>`) + lib;
+}
+/* ---------- 他社の広告を参考に、自社の導線のバナーを作る依頼文 ---------- */
+const RB = { id: null, proj: '', kind: 'video' };  /* kind：video＝動画を作る、banner＝バナーを作る */
+function rivalBrief(t) {
+  const proj = AD_DATA.projects.find(p => p.id === RB.proj) || AD_DATA.projects[0];
+  const abs = u => { try { return new URL(u, location.href).href; } catch (e) { return u; } };
+  const own = !proj ? [] : AD_DATA.creatives.filter(x => proj.campaignIds.includes(x.campaignId) && imgOk(x.imageUrl)).map(x => ({ x, m: stat(x) })).sort((a, b) => b.m.listin - a.m.listin || b.m.click - a.m.click);
+  const best = own[0], lp = best ? (lpOf(best.x.lpId) || {}) : {};
+  const video = t.format === '動画';
+  if (RB.kind === 'video') return `DesignNOWの動画（モーション）機能で、次の他社の広告を参考にして、Harukazeの動画広告を作ってください。
+
+■ 参考にする広告（他社）
+- 出している会社：${t.page}
+- 種類：${t.format}
+- 広告ライブラリ：${rvLib(t)}
+- ${video ? '最初の1コマ' : '画像'}：${imgOk(t.thumb) ? abs(t.thumb) : '（未登録。実物を添付します）'}
+- 見出し：${t.title || '（なし）'}
+- 本文：${(t.body || '（なし）').replace(/\s+/g, ' ')}
+- ボタン：${t.cta || '（なし）'}
+- 飛び先：${t.link || '（LPには飛ばず、広告の中のフォームで登録を受けている）'}
+- 配信の状況：${rvDays(t)}日続けて配信中／同じ広告が${int(t.copies)}本／${t.page}の中で表示が多い順に${t.rank}位
+  （長く配信が続いている広告と、本数を増やしている広告は、成果が出ている可能性が高い）
+
+■ 作る広告（Harukaze）
+- 導線：${proj ? proj.name : ''}
+- リンク先のLP：${lp.url || '（不明。LPのURLを伝えます）'}
+- 今この導線で一番リストインが取れているバナー：${best ? `${best.x.name}（${abs(best.x.imageUrl)}）` : '（まだありません）'}
+  コピーの事実（日付・講師名・特典・価格）と、Harukazeらしさの基準はこのバナーとLPから取る。
+
+■ 進め方
+1. ${video ? '上の広告ライブラリのリンクをブラウザで開き、動画を最初から最後まで見る。開けない・再生できない時は、1コマの画像だけで推測して進めず、ここで止まって動画ファイルを頼む。' : 'この広告は画像なので、上の画像を読み取る。これを動画にした時の流れを考える。'}
+2. 参考にする広告の「型」を言葉にして、編集の指示書にする。${video ? '最初の1〜2秒で何を見せて目を止めているか／場面の順番と、それぞれの秒数／テロップの出し方（位置・大きさ・1画面の文字数・出るタイミング）／カットのテンポ／人が話しているか・音やBGMの使い方／最後の行動の促し方。' : '最初の一目で何を見せているか／情報の順番／文字と絵の割合／色の使い方／行動の促し方。'}
+3. その型を、上のHarukazeの導線の中身に当てはめた構成（場面ごとの絵・テロップ・秒数の表）を作り、見せて一度止まる。
+4. OKが出たら動画を作る。
+
+■ 作り方の決まり
+1. 借りるのは型だけ。他社のコピーの文言・映像・写真・人物・声・BGM・ロゴ・社名・サービス名・数字は使わない。並べて見た時に、他社の広告と見間違える動画は出さない。
+2. テロップの言葉はHarukazeのLPとバナーにある内容だけで書く。LPにない約束・実績・数字は足さない。
+3. 長さは${video ? '参考にする広告と同じくらい（長くても30秒）' : '6〜15秒'}。比率は縦長（9:16）と正方形（1:1）の2つ。
+4. 音が無くても伝わること。テロップは、スマホで見て1画面1メッセージで読める大きさにする。
+5. 最初の1秒で何の広告か分かること。最後は行動を促す1画面で締める。
+6. 人物の実写や声が必要な型で、Harukazeの素材が無い時は、勝手に作らず「この素材が要ります」と書き出して止まる。
+
+■ 出すもの
+- 読み取った型の指示書（場面・秒数・テロップ・動き）。
+- Harukaze版の構成の表。
+- 完成した動画2本（9:16と1:1）。名前は「${proj ? proj.name : 'Harukaze'}_${t.page}参考_動画」。
+- 「借りた型／Harukazeの中身に置き換えた所／確かめたい仮説」を1行ずつ。`;
+  return `DesignNOWのバナー機能で、次の他社の広告を参考にして、Harukazeの広告バナーを3案作ってください。
+
+■ この仕事の水準（一番大事）
+- クオリティだけは絶対に妥協しない。ダサい物、「AIで作った」と分かる物は出さない。
+- どう仕上げるかは任せる。1案ずつ、こだわって本気で作る。数をそろえるために質を落とさない。
+
+■ 参考にする広告（他社）
+- 出している会社：${t.page}
+- 種類：${t.format}
+- 画像：${imgOk(t.thumb) ? abs(t.thumb) : '（未登録。実物を添付します）'}${video ? '\n- この広告は動画です。上の画像は最初の1コマです。動画そのものは下の広告ライブラリで見てください。' : ''}
+- 広告ライブラリ：${rvLib(t)}
+- 見出し：${t.title || '（なし）'}
+- 本文：${(t.body || '（なし）').replace(/\s+/g, ' ')}
+- ボタン：${t.cta || '（なし）'}
+- 飛び先：${t.link || '（LPには飛ばず、広告の中のフォームで登録を受けている）'}
+- 配信の状況：${rvDays(t)}日続けて配信中／同じ広告が${int(t.copies)}本／${t.page}の中で表示が多い順に${t.rank}位
+  （長く配信が続いている広告と、本数を増やしている広告は、成果が出ている可能性が高い）
+
+■ 作る広告（Harukaze）
+- 導線：${proj ? proj.name : ''}
+- リンク先のLP：${lp.url || '（不明。LPのURLを伝えます）'}
+- 今この導線で一番リストインが取れているバナー：${best ? `${best.x.name}（${abs(best.x.imageUrl)}）` : '（まだありません）'}
+  コピーの事実（日付・講師名・特典・価格）と、Harukazeらしさの基準はこのバナーとLPから取る。
+
+■ やってほしいこと
+1. まず参考にする広告の「型」を言葉にする。誰に向けているか／何を約束しているか／最初の一目で何を見せているか／情報の順番／文字と絵の割合／色の使い方／行動の促し方。
+2. その型を、上のHarukazeの導線の中身に当てはめて3案作る。3案は「型のどこを借りるか」がそれぞれ違うこと（例：掴みの作り方を借りる／情報の順番を借りる／絵の見せ方を借りる）。
+3. 借りるのは型だけ。他社のコピーの文言・写真・イラスト・人物・ロゴ・社名・サービス名・数字は使わない。並べて見た時に、他社の広告と見間違える案は出さない。
+4. コピーはHarukazeのLPとバナーにある内容だけで書く。LPにない約束・実績・数字は足さない。
+5. サイズは1080×1080と、上のHarukazeのバナーと同じ比率の2つ。
+
+■ 情報量の決まり（コピーが一瞬で入ること）
+1. 主役はコピー。スマホの大きさで見て、1秒でメインコピーが読めること。読めない案は出さない。
+2. 写真やイラストの中に文字を入れない（看板・画面・吹き出し・ラベルの文字も不可）。
+3. 主役の絵は1つ。この広告の中身と関係が説明できない絵は入れない。
+4. 奇抜さは要らない。見た人が不自然だと感じる絵は出さない。
+
+■ 出すもの
+- 作る前に、読み取った型と、3案の方向を1行ずつ見せて、一度止まる。
+- 完成したバナー3枚。名前は「${proj ? proj.name : 'Harukaze'}_${t.page}参考_A」〜「_C」。
+- 各案に「借りた型／Harukazeの中身に置き換えた所／確かめたい仮説」を1行ずつ。
+- 参考にした広告と3案を並べた比較の1枚（似すぎていないかを自分で確かめるため）。`;
+}
+function rvAiRender() {
+  const t = (RIV.items || []).find(x => x.id === RB.id), box = $('#rvBox'); if (!t || !box) return;
+  if (!AD_DATA.projects.find(p => p.id === RB.proj)) RB.proj = (AD_DATA.projects[0] || {}).id || '';
+  BRIEF = rivalBrief(t);
+  const open = !$('#aiTxt') ? false : !$('#aiTxt').hidden;
+  box.innerHTML = `
+    <div class="ai-h"><b>この広告を参考に、Harukazeの${RB.kind === 'video' ? '動画' : 'バナー'}を作る</b><span>${RB.kind === 'video' ? 'この広告の型（最初の掴み・場面の順番・テロップ・テンポ）を読み取り、選んだ導線の中身で動画にします' : 'この広告の型（掴み・情報の順番・見せ方）を読み取り、選んだ導線の中身で3案作ります'}。他社のコピーや素材は使いません</span></div>
+    <div class="ai-r"><span>作るもの</span><div class="seg"><button data-rkind="video" class="${RB.kind === 'video' ? 'on' : ''}">動画</button><button data-rkind="banner" class="${RB.kind === 'banner' ? 'on' : ''}">バナー</button></div></div>
+    <div class="ai-r"><span>どの導線の広告</span><div class="seg">${AD_DATA.projects.map(p => `<button data-rp="${esc(p.id)}" class="${p.id === RB.proj ? 'on' : ''}">${esc(p.name)}</button>`).join('')}</div></div>
+    <div class="ai-a">${RB.kind === 'video' ? '<button class="btn primary" data-brief="claude">Claude Codeで作る</button><button class="btn" data-brief="codex">Codexで作る</button>' : '<button class="btn primary" data-brief="codex">Codexで作る</button>'}<button class="btn" data-brief="copy">依頼文をコピー</button><button class="btn" data-brief="show">依頼文を見る</button></div>
+    <div class="ai-ok" id="aiOk"></div><textarea id="aiTxt" readonly ${open ? '' : 'hidden'}></textarea>`;
+  $('#aiTxt').value = BRIEF;
+}
+function openRival(id) {
+  const t = (RIV.items || []).find(x => x.id === id); if (!t) return;
+  const same = (RIV.items || []).filter(x => x.link === t.link).length;
+  $('#drawer').innerHTML = `
+    <div class="dr-h"><h2>${esc(rvName(t))}</h2><button class="btn" data-close>閉じる</button></div>
+    <div class="dr-b">
+      <a href="${esc(rvLib(t))}" target="_blank" rel="noopener noreferrer" style="display:block;max-width:300px;margin:0 auto 12px">${rvThumb(t)}</a>
+      <div class="act" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px">
+        <a class="btn primary" href="${esc(rvLib(t))}" target="_blank" rel="noopener noreferrer">${t.format === '動画' ? '動画を再生する' : '広告を見る'}（広告ライブラリ）↗</a>
+        ${t.link ? `<button class="btn" data-rk="lp" data-rv="${esc(t.link)}" data-rtab="lp">飛び先のLPを見る</button>
+        <button class="btn" data-rk="only" data-rv="${esc(t.link)}" data-rtab="ads">同じLPの広告 ${same}本</button>` : ''}
+      </div>
+      <div class="ai" id="rvBox" style="margin-bottom:14px"></div>
+      <div class="mgrid"><div>順位（${esc(t.page)}の中）<b class="num">${t.rank}位</b></div><div>配信が続いている<b class="num">${rvDays(t)}日</b></div><div>配信開始<b class="num">${esc(t.start)}</b></div><div>同じ広告の本数<b class="num">${int(t.copies)}本</b></div></div>
+      ${t.title ? `<div class="sub" style="margin-top:14px">見出し</div><div style="font-weight:700;margin-top:2px">${esc(t.title)}</div>` : ''}
+      ${t.body ? `<div class="sub" style="margin-top:12px">本文</div><div style="white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.7;margin-top:2px">${esc(t.body)}</div>` : ''}
+      ${t.by && t.by !== t.page ? `<div class="sub" style="margin-top:12px">広告を出している名義</div><div style="font-size:13px;margin-top:2px">${esc(t.by)}</div>` : ''}
+      <div class="sub" style="margin-top:12px">飛び先</div><div style="font-size:12.5px;word-break:break-all;margin-top:2px">${t.link ? esc(t.link) : 'LPには飛ばず、広告の中のフォームで登録を受けています。'}</div>
+    </div>`;
+  RB.id = id; rvAiRender();
+  $('#drawer').classList.add('open'); $('#shade').classList.add('open');
+}
+
+/* ---------- 導線まとめ ---------- */
+function viewHome() {
+  const all = derive(sum(AD_DATA.creatives.flatMap(c => slice(c)))), prev = derive(sum(AD_DATA.creatives.flatMap(c => slice(c, true))));
+  const k = (l, v, d, s = '') => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${d}<span>${s || prevLbl()}</span></div></div>`;
+  const cards = AD_DATA.projects.map(p => {
+    const cs = AD_DATA.creatives.filter(c => p.campaignIds.includes(c.campaignId));
+    const m = derive(sum(cs.flatMap(c => slice(c)))), live = cs.filter(c => stat(c).spend > 0);
+    const ix = chartIx(), days = ix.map(o => cs.reduce((a, c) => a + ((c.daily[o.i] || {}).listin || 0), 0));
+    const mx = Math.max(...days, 1), bw = 300 / ix.length;
+    const sp = `<svg viewBox="0 0 300 44" style="width:100%;display:block">${days.map((v, i) => `<rect x="${i * bw + bw * .15}" y="${42 - v / mx * 38}" width="${bw * .7}" height="${Math.max(1, v / mx * 38)}" rx="1.5" fill="${ix[i].sel ? '#06c755' : '#cfeeda'}"/>`).join('')}</svg>`;
+    const top = live.map(c => ({ c, m: stat(c) })).sort((a, b) => b.m.listin - a.m.listin).slice(0, 4);
+    const camps = AD_DATA.campaigns.filter(c => p.campaignIds.includes(c.id)).map(c => c.name).join('、');
+    const weak = unmeasured(cs);
+    const x = ext(p), roas = x && m.spend ? (x.paid / m.spend * 100).toFixed(0) + '%' : '—';
+    return `<button class="pj" data-proj="${esc(p.id)}">
+      <div class="pj-h"><b>${esc(p.name)}</b><span>${esc(camps)}</span></div>
+      <div class="pj-m">${weak ? `<div>クリック<b class="num">${int(m.click)}</b></div><div>1クリックの費用<b class="num">${m.click ? yen(m.cpc) : '—'}</b></div>` : `<div>リストイン<b class="num">${int(m.listin)}</b></div><div>1件の費用<b class="num">${cpaTxt(m)}</b></div>`}<div>広告費<b class="num">${yen(m.spend)}</b></div><div>ROAS<b class="num">${roas}</b></div></div>
+      ${x ? `<div class="pj-x"><span>LINEリスト<b class="num">${int(x.line)}</b></span><span>個別予約<b class="num">${int(x.booking)}</b></span><span>成約<b class="num">${int(x.deals)}</b></span><span>売上（入金）<b class="num">${yen(x.paid)}</b></span></div>` : ''}
+      ${weak ? '<div class="pj-w">Metaで登録を計測できていないので、クリックで表示しています</div>' : ''}
+      <div class="pj-sp">${sp}</div>
+      <div class="pj-f">${top.map(x => thumb(x.c, 's')).join('')}<span>配信中の広告 ${live.length}本 ・ LP ${AD_DATA.lps.filter(l => p.lpGroups.includes(l.group)).length}本</span><span class="go">中を見る →</span></div></button>`;
+  }).join('');
+  return `<div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card kpi hero"><div class="l">リストイン数（全導線・${perLbl()}）</div><div class="v">${int(all.listin)}<small>件</small></div><div class="s">${delta(all.listin, prev.listin)}<span>${prevLbl()}</span></div></div>
+    ${k('1リストインの費用', cpaTxt(all), delta(all.cpa, prev.cpa, true))}
+    ${k('使った広告費', yen(all.spend), delta(all.spend, prev.spend))}
+    ${(() => { const xs = AD_DATA.projects.map(p => ({ x: ext(p), sp: derive(sum(AD_DATA.creatives.filter(c => p.campaignIds.includes(c.campaignId)).flatMap(c => slice(c)))).spend })).filter(o => o.x); const paid = xs.reduce((a, o) => a + o.x.paid, 0), sp = xs.reduce((a, o) => a + o.sp, 0); return xs.length && sp ? k('ROAS（入金÷広告費）', (paid / sp * 100).toFixed(0) + '%', '', `売上がつながっている導線のみ（${xs.length}本）`) : k('ROAS', '—', '', '売上はまだつないでいません'); })()}
+  </div>
+  <div style="display:flex;align-items:baseline;gap:8px;margin:20px 0 10px"><h2 style="font-size:15px;margin:0">導線ごと</h2><span style="font-size:12px;color:var(--ink-3)">${AD_DATA.projects.length}本 ・ ${recent()}</span></div>
+  <div class="pjs">${cards}</div>`;
+}
+
+/* ---------- ダッシュボード ---------- */
+function viewDash() {
+  const cs = AD_DATA.creatives.filter(inCamp);
+  const now = derive(sum(cs.flatMap(c => slice(c)))), prev = derive(sum(cs.flatMap(c => slice(c, true))));
+  const last = new Date(Math.max(...AD_DATA.creatives.flatMap(c => c.daily.map(d => +d.date)), 0));
+  const un = unmeasured(cs);
+  const month = sum(cs.flatMap(c => c.daily.filter(d => d.date.getMonth() === last.getMonth() && d.date.getFullYear() === last.getFullYear()))).listin;
+  const hasG = AD_DATA.monthlyGoal > 0, goalPct = hasG ? Math.min(100, month / AD_DATA.monthlyGoal * 100) : 0;
+  const k = (l, v, d, s = '') => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${d}<span>${prevLbl()}</span>${s}</div></div>`;
+  const top = [...cs].map(c => ({ c, m: stat(c) })).sort((a, b) => b.m.listin - a.m.listin);
+  const alerts = (hasT() ? top.filter(x => status(x.m)[0] !== 'good') : top.filter(x => x.m.spend > 0)).sort((a, b) => b.m.cpa - a.m.cpa).slice(0, 4);
+  const fn = [['表示', now.imp], ['クリック', now.click], ['LP到達', now.lpview], ['リストイン', now.listin]];
+  /* 予約数＝マーケツールから持ってきた「広告からの予約」（今見ている期間）。数字が無い導線は null */
+  const pj = S.proj ? P() : null, mk = (MKT.items || []).filter(i => !pj || pj.campaignIds.includes(i.campaignId));
+  const wset = new Set(AD_DATA.creatives[0].daily.slice(...win()).map(d => +d.date)), dayN = v => { const [y, m, x] = String(v).split('-').map(Number); return +new Date(y, m - 1, x); };
+  const rsvM = mk.length ? mk.reduce((t, i) => t + (i.daily || []).reduce((a, r) => a + (wset.has(dayN(r.date)) ? +r.ad || 0 : 0), 0), 0) : null;
+  const ls = (LST.items || []).filter(i => !pj || pj.campaignIds.includes(i.campaignId));
+  const lsN = ls.length ? ls.reduce((t, i) => t + (i.daily || []).reduce((x, r) => x + (wset.has(dayN(r.date)) ? +r.n || 0 : 0), 0), 0) : null;
+  /* 新規＝この経路を通った時に初めて友だち登録した人。新規を数えた日だけで率を出す */
+  const lsNR = ls.flatMap(i => i.daily || []).filter(r => r.new != null && wset.has(dayN(r.date))), lsNew = lsNR.length ? lsNR.reduce((t, r) => t + (+r.new || 0), 0) : null, lsNewBase = lsNR.reduce((t, r) => t + (+r.n || 0), 0);
+  const lsTap = ls.some(i => i.reserveTap != null) ? ls.reduce((t, i) => t + (+i.reserveTap || 0), 0) : null;
+  /* 予約ボタンを押した人のうちの新規。新規かどうか分かった人だけで率を出す */
+  const tnL = ls.filter(i => i.reserveTap != null && i.reserveTapNew != null), tapNew = tnL.length ? tnL.reduce((t, i) => t + (+i.reserveTapNew || 0), 0) : null;
+  const tapNewBase = tnL.reduce((t, i) => t + (+i.reserveTap || 0) - (+i.reserveTapNewUnknown || 0), 0);
+  const rateTapNew = tapNew === null || !tapNewBase ? '' : `<div class="s"><span>予約した人の新規率 <b class="num">${pct(tapNew / tapNewBase)}</b>（新規 ${int(tapNew)}人・既存 ${int(tapNewBase - tapNew)}人）${tapNew && now.spend ? ` ・ 新規の予約1人 <b class="num">${yen(now.spend / tapNew)}</b>` : ''}${lsNew && lsNewBase ? ` ・ 登録全体の新規率は ${pct(lsNew / lsNewBase)}` : ''}</span></div>`;
+  /* マーケツールの予約数が無い導線は、Lステップで予約ボタンを押した人数（累計）を予約数として使う */
+  const viaL = rsvM === null && lsTap !== null, rsv = viaL ? lsTap : rsvM;
+  const lsAt = LST.updatedAt ? (d => `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`)(new Date(LST.updatedAt)) : '';
+  const lsAll = ls.length ? ls.filter(i => i.reserveTap != null).reduce((t, i) => t + (i.daily || []).reduce((x, r) => x + (+r.n || 0), 0), 0) : 0;
+  /* 各段の率。予約ボタンの人数は累計なので、Lステップの登録も累計でそろえて割る */
+  const rateIn = un ? '' : `<div class="s"><span>クリック→リストイン <b class="num">${now.click ? pct(now.listin / now.click) : '—'}</b>（クリック ${int(now.click)}件）${now.lpview ? ` ・ LP到達→リストイン <b class="num">${pct(now.listin / now.lpview)}</b>` : ''}</span></div>`;
+  const rateRsv = rsv === null ? '' : viaL ? (lsAll ? `<div class="s"><span>LINE登録→予約 <b class="num">${pct(lsTap / lsAll)}</b>（登録 ${int(lsAll)}人のうち ${int(lsTap)}人・どちらもLステップの累計）</span></div>` : '') : (now.listin ? `<div class="s"><span>リストイン→予約 <b class="num">${pct(rsv / now.listin)}</b>（リストイン ${int(now.listin)}件のうち ${int(rsv)}人）</span></div>` : '');
+  /* 流れの図を予約まで伸ばす。率は予約数の枠と同じ割り方 */
+  if (rsv !== null) fn.push(['予約', rsv, viaL ? (lsAll ? lsTap / lsAll : null) : (now.listin ? rsv / now.listin : null)]);
+  /* 予約した人の属性。広告経由の内訳があればそれを、無ければ全体を出す */
+  const attL = pj ? (ATT.items || []).filter(i => pj.campaignIds.includes(i.campaignId)) : [], att = attL.find(i => i.scope === '広告経由' && !i.segment) || attL.find(i => i.scope === '全体') || null;
+  const attTxt = i => (i.attributes || []).filter(a => a.n > 0).map(a => `${a.name} ${pct(a.n / i.answered, 0)}`).join('・');
+  const dl = dealSum(d => !pj || pj.campaignIds.includes(d.campaignId));
+  SMD = { now, prev, rsv, viaL, lsAll, lsTap, lsN, lsNew, lsNewBase, un, dl, attL };
+  return `${un ? '<div class="pj-w" style="margin:0 0 14px;font-size:12.5px;padding:10px 14px">この導線は、Metaで登録（リストイン）をほぼ計測できていません。LPにMetaの計測タグが入っていないか、登録がLINE側で起きているためです。下の数字はクリックを基準に見てください。リストイン数と1件の費用は、実態と違うので参考にしないでください。</div>' : ''}
+  ${typeof dzHtml === 'function' ? dzHtml() : ''}
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card kpi hero"><div class="l">リストイン数（${perLbl()}）</div><div class="v">${int(now.listin)}<small>件</small></div>
+      <div class="s">${delta(now.listin, prev.listin)}<span>${prevLbl()}</span></div>
+      <div class="s"><span>${un ? 'Metaで登録をほぼ計測できていません（参考値）' : `${last.getMonth() + 1}月の合計 <b class="num">${int(month)}</b>${hasG ? ` / 目標 ${int(AD_DATA.monthlyGoal)}件` : '件'}`}</span></div>
+      ${lsN === null ? '' : `<div class="s"><span>LINEの実際の登録（Lステップ） <b class="num">${int(lsN)}</b>件 ・ ${esc(lsAt)} に確認</span></div>`}${lsNew === null || !lsNewBase ? '' : `<div class="s"><span>新規率 <b class="num">${pct(lsNew / lsNewBase)}</b>（新規 ${int(lsNew)}人・既存 ${int(lsNewBase - lsNew)}人）${lsNew && now.spend ? ` ・ 新規1人 <b class="num">${yen(now.spend / lsNew)}</b>` : ''}</span></div>`}${rateIn}</div>
+    <div class="card kpi hero"><div class="l">予約数（${perLbl()}・広告から）</div><div class="v">${rsv === null ? '—' : int(rsv)}<small>${rsv === null ? '' : '人'}</small></div>
+      <div class="s"><span>${viaL ? `Lステップで予約ボタンを押した人（配信開始からの累計） ・ ${esc(lsAt)} に確認` : rsv === null ? 'マーケツールの数字がまだ入っていません' : `${esc(MKT.source || 'マーケツール')} ・ ${esc(MKT.asOf || '')}時点`}</span></div>
+      ${lsTap === null || viaL ? '' : `<div class="s"><span>LINEで予約ボタンを押した人（Lステップ・累計） <b class="num">${int(lsTap)}</b>人 ・ ${esc(lsAt)} に確認</span></div>`}${rateRsv}${rateTapNew}${att && att.answered ? `<div class="s"><span>予約した人の仕事（${esc(att.scope)}・回答 ${int(att.answered)}人）：${esc(attTxt(att))} ・ ${esc(ATT.asOf || '')}時点</span></div>` : ''}</div>
+    ${k('使った広告費', yen(now.spend), delta(now.spend, prev.spend), `<span>クリック率 ${pct(now.ctr)}${now.click ? ` ・ クリック1回 ${yen(now.cpc)}` : ''}</span>`)}
+    ${k('リストインCPA（1件の費用）', cpaTxt(now), delta(now.cpa, prev.cpa, true), hasT() ? `<span>目標 ${yen(AD_DATA.targetCpa)}</span>` : '')}
+    <div class="card kpi"><div class="l">予約CPA（予約1人の費用）</div><div class="v">${rsv && now.spend ? yen(now.spend / rsv) : '—'}</div><div class="s"><span>広告費 ÷ 広告からの予約</span></div>${tapNew && now.spend ? `<div class="s"><span>新規の予約1人 <b class="num">${yen(now.spend / tapNew)}</b>（広告費 ÷ 予約した新規 ${int(tapNew)}人）</span></div>` : ''}</div>
+    ${(() => { const R = Math.round, at = FC.attend / 100, cl = FC.close / 100, won = rsv ? R(rsv * at * cl) : 0, rev = won * FC.price;
+      const bk = 'budget_' + (S.proj || 'all'), ck = 'cpa_' + (S.proj || 'all'), bg = +FC[bk] || 0, cpaNow = rsv && now.spend ? now.spend / rsv : 0, cpa = +FC[ck] || cpaNow, r2 = cpa ? R(bg / cpa) : 0, won2 = R(r2 * at * cl), rev2 = won2 * FC.price;
+      return `<div class="card kpi"><div class="l">ROAS予測</div><div class="v">${rsv && now.spend ? (rev / now.spend * 100).toFixed(0) + '%' : '—'}</div>
+      <div class="s fc"><label>予約→参加 <input type="number" data-fc="attend" value="${FC.attend}" min="0" max="100" step="1">%</label><label>参加→成約 <input type="number" data-fc="close" value="${FC.close}" min="0" max="100" step="0.1">%</label><label>単価 <input type="number" data-fc="price" value="${FC.price}" min="0" step="1000">円</label></div>
+      <div class="s"><span>${rsv ? `予約 ${int(rsv)}人 × 参加 ${FC.attend}% ＝ 参加 ${int(rsv * at)}人<br>参加 ${int(rsv * at)}人 × 成約 ${FC.close}% ＝ 成約 ${int(won)}人（四捨五入）<br>成約 ${int(won)}人 × 単価 ${yen(FC.price)} ＝ 売上 ${yen(rev)}<br>売上 ÷ 広告費 ${yen(now.spend)} ＝ ROAS` : '予約数が入ると出ます'}</span></div>
+      <div class="s fc" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><label>広告予算 <input type="number" data-fc="${bk}" value="${bg || ''}" min="0" step="10000" placeholder="例 1000000" style="width:110px">円</label><label>その時の予約CPA <input type="number" data-fc="${ck}" value="${+FC[ck] || ''}" min="0" step="100" placeholder="${cpaNow ? Math.round(cpaNow) : ''}" style="width:90px">円</label></div>
+      <div class="s"><span>${!cpa ? '予約数と広告費が入ると、予算からの見込みが出ます' : !bg ? '予算を入れると、売上の見込みとROASが出ます。予約CPAを空にすると、今の予約CPAで計算します' : `予算 ${yen(bg)} ÷ 予約CPA ${yen(cpa)}${+FC[ck] ? '（想定）' : '（今のまま）'} ＝ 予約 ${int(r2)}人<br>→ 参加 ${int(r2 * at)}人 → 成約 ${int(won2)}人（四捨五入）<br>売上の見込み ${yen(rev2)} ÷ 予算 ${yen(bg)} ＝ <b class="num" style="font-size:15px">ROAS ${(rev2 / bg * 100).toFixed(0)}%</b><br>差し引き ${rev2 - bg < 0 ? '−' : '＋'}${yen(Math.abs(rev2 - bg))}`}${at * cl * FC.price ? `<br>予約1人の値打ち ${yen(at * cl * FC.price)}（予約CPAがこれより安ければ黒字）` : ''}</span></div></div>`; })()}
+    <div class="card kpi"><div class="l">実際のROAS</div><div class="v">${dl.amt > 0 && now.spend ? (dl.amt / now.spend * 100).toFixed(0) + '%' : '—'}</div>
+      <div class="s"><span>${dl.n ? `成約 ${int(dl.n)}件 ・ 売上 ${yen(dl.amt)}` : '成約を記入すると出ます'}</span></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-h"><h2>日ごとのリストイン</h2>
+      <div class="legend"><span><i style="background:var(--green)"></i>リストイン数</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>1件の費用</span></div></div>
+      <div class="card-b"><svg class="chart" id="chart"></svg></div></div>
+    <div class="card"><div class="card-h"><h2>${rsv !== null ? '広告から予約まで' : '広告からリストインまで'}</h2></div>
+      <div class="card-b"><div class="fn">${fn.map(([n, v, r], i) => `
+        ${i ? `<div class="fn-rate">↓ <b class="num">${r === null ? '—' : pct(r === undefined ? v / fn[i - 1][1] : r, 1)}</b> が次へ${i === 4 && viaL ? '（Lステップの登録 ' + int(lsAll) + '人のうち）' : ''}</div>` : ''}
+        <div class="fn-row ${i >= 3 ? 'last' : ''}"><span class="n">${n}</span><div class="fn-bar" style="width:${Math.max(18, [100, 72, 58, 40, 30][i])}%">${int(v)}</div></div>`).join('')}
+      </div></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-h"><h2>リストインが多いクリエイティブ</h2><span class="spacer"></span><button class="link" data-go="rank">ランキングを全部見る →</button></div>
+      <div class="toplist">${top.slice(0, 5).map((x, i) => `
+        <button class="toprow" data-cr="${x.c.id}"><span class="rk">${i + 1}</span>${thumb(x.c, 's')}
+          <span><div class="nm">${esc(x.c.name)}</div><div class="mt">${esc(lpOf(x.c.lpId).name)} ・ 1件 ${cpaTxt(x.m)}</div></span>
+          ${stTag(x.m)}
+          <span class="big num">${int(x.m.listin)}<small>リストイン</small></span></button>`).join('')}</div></div>
+    <div class="card"><div class="card-h"><h2>${hasT() ? '見直したい広告' : '1件の費用が高い広告'}</h2><span class="sub">${hasT() ? '1件の費用が目標より高い' : '高い順'}</span></div>
+      <div>${alerts.length ? alerts.map(x => `
+        <div class="alert">${stTag(x.m)}
+          <span><b>${esc(x.c.name)}</b><div class="why">1件 ${cpaTxt(x.m)}${hasT() ? `（目標の${isFinite(x.m.cpa) ? (x.m.cpa / AD_DATA.targetCpa).toFixed(1) + '倍' : '—'}）` : ''}・${int(x.m.listin)}件・広告費 ${yen(x.m.spend)}</div></span>
+          <button class="btn" data-cr="${x.c.id}">見る</button></div>`).join('') : `<div class="card-b" style="color:var(--ink-3)">${hasT() ? '目標を超えている広告はありません。' : 'この期間に配信した広告はありません。'}</div>`}</div></div>
+  </div>
+  ${S.proj ? smHtml() : ''}`;
+}
+/* ---------- 結果をまとめる：この導線の数字と広告を全部わたし、原因の分析とスライドをAIに頼む依頼文 ---------- */
+let SMD = null;
+const SM = { scope: 'all', out: 'slide', open: false };
+function smBrief() {
+  const pj = P(), D = SMD, cs = AD_DATA.creatives.filter(inCamp), abs = u => { try { return new URL(u, location.href).href; } catch (e) { return u; } };
+  const m = D.now, pv = D.prev, hasPv = pv.spend > 0, vs = t => hasPv ? t : '', r = (a, b) => b ? pct(a / b, 1) : '—';
+  const line = (n, x) => `${yen(x.spend)}｜表示 ${int(x.imp)}｜クリック ${int(x.click)}（率 ${pct(x.ctr)}）｜リストイン ${int(x.listin)}（クリックからの率 ${pct(x.cvr, 1)}）｜1件 ${cpaTxt(x)}`;
+  /* 同じ名前の広告は、広告セットをまたいで1つにまとめる */
+  const base = c => c.adset && c.name.endsWith('｜' + c.adset) ? c.name.slice(0, -c.adset.length - 1) : c.name;
+  const by = (key) => { const g = new Map(); cs.forEach(c => { const k = key(c); if (!g.has(k)) g.set(k, []); g.get(k).push(c); }); return [...g].map(([k, list]) => ({ k, list, m: derive(sum(list.flatMap(c => slice(c)))) })).filter(o => o.m.spend > 0).sort((a, b) => D.un ? b.m.click - a.m.click : b.m.listin - a.m.listin || b.m.spend - a.m.spend); };
+  const crs = by(base), sets = by(c => c.adset || '（不明）'), lps = lpsNow().map(l => ({ l, ...lpStat(l) })).filter(o => o.m.spend > 0);
+  const days = (() => { const g = new Map(); cs.forEach(c => slice(c).forEach(x => { const k = md(x.date); const t = g.get(k) || { spend: 0, imp: 0, click: 0, lpview: 0, listin: 0 }; for (const f in t) t[f] += x[f]; g.set(k, t); })); return [...g].filter(([, t]) => t.spend > 0); })();
+  const at = FC.attend / 100, cl = FC.close / 100, won = D.rsv ? Math.round(D.rsv * at * cl) : 0;
+  /* 比べる相手：ほかの導線の、データにある全期間の数字 */
+  const others = (AD_DATA.projects || []).filter(o => o.id !== pj.id).map(o => {
+    const list = AD_DATA.creatives.filter(c => (o.campaignIds || []).includes(c.campaignId)), rows = list.flatMap(c => c.daily || []).filter(x => x.spend > 0);
+    if (!rows.length) return null;
+    const t = derive(sum(rows)), ds = [...new Set(rows.map(x => +x.date))].sort((a, b) => a - b).map(n => new Date(n)), broken = t.click > 50 && t.lpview / t.click < 0.2;
+    const g = new Map(); list.forEach(c => { const k = base(c); g.set(k, (g.get(k) || []).concat(c.daily || [])); });
+    const top = [...g].map(([k, v]) => ({ k, m: derive(sum(v)) })).filter(x => x.m.spend > 0).sort((a, b) => b.m.spend - a.m.spend).slice(0, 4);
+    const lr = (LST.items || []).filter(i => (o.campaignIds || []).includes(i.campaignId)).flatMap(i => i.daily || []), ln = lr.reduce((a, x) => a + (+x.n || 0), 0), lw = lr.filter(x => x.new != null), lnw = lw.reduce((a, x) => a + (+x.new || 0), 0), lwb = lw.reduce((a, x) => a + (+x.n || 0), 0);
+    const lsTxt = ln ? `｜Lステップで確かめた実際の登録 ${int(ln)}人（1人 ${yen(t.spend / ln)}・クリックから ${r(ln, t.click)}）${lwb ? `・新規率 ${r(lnw, lwb)}${lnw ? `（新規1人 ${yen(t.spend / lnw)}）` : ''}` : ''}` : '';
+    const oa = (ATT.items || []).filter(i => (o.campaignIds || []).includes(i.campaignId)), oat = oa.find(i => i.scope === '全体') || oa[0];
+    const attO = oat && oat.answered ? `\n   ・予約した人の属性（${oat.scope}・回答 ${int(oat.answered)}人）：${oat.attributes.filter(a => a.n > 0).map(a => `${a.name} ${r(a.n, oat.answered)}`).join('／')}` : '';
+    return `- ${o.name}（${md(ds[0])}〜${md(ds[ds.length - 1])}・配信 ${ds.length}日・${[...new Set(list.map(c => c.format))].join('と')}）：広告費 ${yen(t.spend)}｜クリック率 ${pct(t.ctr)}｜クリック1回 ${t.click ? yen(t.spend / t.click) : '—'}${lsTxt}｜${broken ? 'LP到達と登録は計測が取れていない（比べない）' : `LP到達率 ${r(t.lpview, t.click)}｜LPからの登録率 ${r(t.listin, t.lpview)}｜クリックからの登録率 ${r(t.listin, t.click)}｜1件 ${cpaTxt(t)}`}
+${top.map(x => `   ・${x.k}：${yen(x.m.spend)}｜クリック率 ${pct(x.m.ctr)}${broken ? '' : `｜クリックからの登録率 ${pct(x.m.cvr, 1)}｜1件 ${cpaTxt(x.m)}`}`).join('\n')}${attO}`; }).filter(Boolean);
+  const data = `■ 導線
+- 名前：${pj.name}
+- 見ている期間：${recent()}${hasPv ? '（比べる相手：その前の同じ長さ）' : '（この期間より前は配信が無いので、前との比較は無い）'}
+- データの時点：${AD_DATA.updatedAt || '不明'}
+${D.un ? '- 注意：この導線は、Metaで登録（リストイン）をほぼ計測できていない。リストインの数字は実態と違うので、クリックを基準に見る。\n' : ''}
+■ 全体の数字（広告 → 予約）
+- 広告費 ${yen(m.spend)}${vs(`（前の期間 ${yen(pv.spend)}）`)}
+- 表示 ${int(m.imp)} → クリック ${int(m.click)}（クリック率 ${pct(m.ctr)}${vs(`／前の期間 ${pct(pv.ctr)}`)}）
+- LP到達 ${int(m.lpview)}（クリックからの率 ${r(m.lpview, m.click)}）
+- リストイン ${int(m.listin)}（クリックからの率 ${r(m.listin, m.click)}${vs(`／前の期間 ${int(pv.listin)}件`)}）・1件の費用 ${cpaTxt(m)}${vs(`（前の期間 ${cpaTxt(pv)}）`)}
+${D.lsN === null ? '' : `- LINEの実際の登録（Lステップ・この期間） ${int(D.lsN)}件${D.lsNew === null || !D.lsNewBase ? '' : `。新規率 ${r(D.lsNew, D.lsNewBase)}（新規 ${int(D.lsNew)}人・既存 ${int(D.lsNewBase - D.lsNew)}人。新規＝この広告で初めてLINEに登録した人）${D.lsNew && m.spend ? `。新規1人 ${yen(m.spend / D.lsNew)}` : ''}`}\n`}${D.rsv === null ? '- 予約数：まだ数字が入っていない' : D.viaL ? `- 予約 ${int(D.rsv)}人（Lステップで予約ボタンを押した人・配信開始からの累計）。LINE登録 ${int(D.lsAll)}人のうち ${r(D.lsTap, D.lsAll)}` : `- 予約 ${int(D.rsv)}人（広告から）。リストインからの率 ${r(D.rsv, m.listin)}`}
+${D.rsv && m.spend ? `- 予約1人の費用 ${yen(m.spend / D.rsv)}\n- ROASの予測：予約→参加 ${FC.attend}%、参加→成約 ${FC.close}%、単価 ${yen(FC.price)} と置くと、成約 ${int(won)}人・売上 ${yen(won * FC.price)}・ROAS ${(won * FC.price / m.spend * 100).toFixed(0)}%（置いた数字であって実績ではない）\n` : ''}${D.dl && D.dl.n ? `- 実際の成約 ${int(D.dl.n)}件・売上 ${yen(D.dl.amt)}\n` : ''}
+${(D.attL || []).length ? `■ 予約した人の属性（マーケツールの予約後アンケート。${ATT.asOf || ''}時点。割合の分母は回答した人）
+${D.attL.map(i => `- ${i.scope}${i.segment ? '・' + i.segment : ''}（予約 ${int(i.total)}人・回答 ${int(i.answered)}人。設問「${i.question}」）：${i.attributes.map(a => `${a.name} ${int(a.n)}人（${r(a.n, i.answered)}）`).join('／')}${i.note ? `\n   注：${i.note}` : ''}`).join('\n')}
+- 広告・クリエイティブごとの属性は記録が無く、分けられない。属性は導線全体の事実として使い、広告ごとの話は推測と明記する。
+
+` : ''}■ 日ごと（広告費｜クリック｜リストイン）
+${days.map(([k, t]) => `- ${k}：${yen(t.spend)}｜${int(t.click)}｜${int(t.listin)}`).join('\n')}
+
+■ クリエイティブごと（${crs.length}本。同じ名前の広告は広告セットをまたいで合計。${D.un ? 'クリック' : 'リストイン'}が多い順。この並びがそのまま順位）
+${crs.map((o, i) => { const c = o.list[0]; return `${i + 1}. ${o.k}［${c.format}${o.list.every(isOff) ? '・停止済み' : ''}］
+   ${line('', o.m)}
+   全体に占める割合：${D.un ? `クリック ${r(o.m.click, m.click)}` : `リストイン ${r(o.m.listin, m.listin)}`}・広告費 ${r(o.m.spend, m.spend)}｜LPに着いた人の登録率 ${r(o.m.listin, o.m.lpview)}${o.list.length > 1 ? '\n   広告セット別：' + o.list.map(x => ({ x, m: stat(x) })).filter(y => y.m.spend > 0).map(y => `${y.x.adset} ${yen(y.m.spend)}・リストイン ${int(y.m.listin)}・1件 ${cpaTxt(y.m)}`).join('／') : ''}
+   実物：${c.format === '動画' && imgOk(c.videoUrl) ? c.videoUrl + '（動画）' : imgOk(c.imageUrl) ? abs(c.imageUrl) : '（画像が取れていない）'}`; }).join('\n')}
+
+■ 広告セットごと
+${sets.map(o => `- ${o.k}（広告 ${o.list.length}本）：${line('', o.m)}`).join('\n')}
+
+■ LPごと
+${lps.length ? lps.map(o => `- ${o.l.name}（${o.l.url || 'URL不明'}）：広告 ${o.cs.length}本｜${line('', o.m)}`).join('\n') : '- この期間に配信のあるLPはない'}
+- この導線のLP到達率 ${r(m.lpview, m.click)}｜LPからの登録率 ${r(m.listin, m.lpview)}｜クリック1回 ${m.click ? yen(m.spend / m.click) : '—'}
+${others.length ? `
+■ ほかの導線（比べる相手。広告ツールにある全期間の数字。期間・形式・リストインの数え方が違うので目安として使う）
+${others.join('\n')}` : ''}`;
+  const doFunnel = SM.scope !== 'cr', doCr = SM.scope !== 'funnel';
+  const steps = [
+    `実物を見る。${doCr ? '上の「実物」のURLを全部開いて、画像は目で見る（動画は冒頭3秒と全体の流れを見る）。' : ''}LPも開いて、ファーストビューから登録ボタンまでを見る。名前や数字だけから中身を想像して書かない。開けなかった物は「見られなかった」と書く。`,
+    doFunnel && `ファネル全体を見る。表示 → クリック → LP到達 → リストイン → 予約 のどの段が一番細いか、${hasPv ? '前の期間と比べてどの段が動いたかを、' : ''}数字で言う。その段が細い理由を、広告・LP・LINEの中身から考える。`,
+    `導線ひとつだけで語らない。「ほかの導線」の数字を引いて、広告全体の目線で言う。クリック率・クリック1回の費用・LP到達率・LPからの登録率・1件の費用を並べ、「あの導線はこうだったが、今回はこうだった」の形で、今回の数字が良いのか悪いのかを判断する。同じ形の広告（同じコピー、体験談の動画、告知バナーなど）がほかの導線にあれば、その結果も引く。比べる相手は、同じ種類の導線を優先する（セミナーの導線ならセミナーの導線どうし）。個別相談へ直接つなぐ導線など、流れが違う導線は主な比較に使わない。新規率や契約数など、ここに無い数字が別の記録にあれば、出所を書いて引く。計測が取れていない数字は比べず、そう書く。`,
+    doCr && `クリエイティブに順位を付け、当たり・外れ・まだ判断できない に仕分ける。基準は次のとおりで、スライドにも先に書く。
+   ・順位は${D.un ? 'クリック数（この導線はリストインを計測できていないため）' : 'リストイン数'}で決める。上の「クリエイティブごと」の並びがその順位。
+   ・あわせて広告費と登録率を見る。Metaは反応の良い広告へ自動で配信を寄せる。広告費が多く流れていること自体が、その広告が良いという印になる。
+   ・1件の費用の安さは、順位にも仕分けにも使わない。ほとんど配信されていない広告がたまたま1件取ると安く見えるだけで、たくさん取っている広告より良いことにはならない。数字は参考として載せるだけにする。
+   ・当たり＝${D.un ? 'クリック数' : 'リストイン数'}が上位で、広告費も寄っている広告。導線の成果を実際に運んでいる広告。
+   ・外れ＝表示や広告費は付いたのに、${D.un ? 'クリック' : 'リストイン'}がほとんど取れていない広告（同じ形・同じくらいの広告費の広告と比べて少ない）。登録率だけでは決めない。Metaが配信を寄せなかった広告も、表示の機会があった物はここに入れる。
+   ・まだ判断できない＝表示が少なすぎる広告、始まったばかりの広告。理由（表示の数、配信の日数）を添える。「狙い」と「今見えている兆し」は書く。
+   ・数は少ないが登録率が高い広告は、当たりの次に「伸びしろ」として置き、配信を増やして確かめる対象にする。
+   当たりの章と外れの章に分け、それぞれの最後に「当たりに共通すること」「外れに共通すること」を、ほかの導線の例も引いて1枚にまとめる。`,
+    doCr && `クリエイティブを、全部、1本ずつ考察する。上位だけにしない。数字の読み上げで終わらせず、人の気持ちから説明する。1本ごとに次を書く。
+   ・誰が、どんな気持ちでタップしたか：このコピーと絵を見た人が、その瞬間に何を思ったか（悩み、欲、不安、好奇心）。実物の言葉を引いて、その人の言葉で書く
+   ・なぜ刺さったか（刺さらなかったか）：コピーがどの感情に触れたか、絵が何を伝えたか、配信した相手と合っていたか、LPの約束とつながっていたか
+   ・当たった仮説と当たらなかった仮説：この広告が試したことのうち、数字が付いてきたこと・付いてこなかったこと
+   ・裏付けの数字：上の考えを支える数字と、ほかの導線で同じ切り口がどうだったか
+   「クリック率が高い＝目に止まった」で止めない。なぜ目に止まったのか、止まった人がなぜ登録まで進んだ（進まなかった）のかまで掘る。最後に、当たった物どうしに共通する人の気持ちと、外れた物との違いを言葉にする。`,
+    `考察は、事実から出発する。先に数字と記録（配信先ごとの数字、登録した人の属性、新規か既存か、LPの数字、ほかの導線の結果）を並べ、その事実から「なぜそうなったか」「見た人は何を思ったか」を考える。
+   ・「誰がタップしたか」を、広告の見た目から決めつけない。登録した人の属性（職業、働き方、新規か既存か）の記録があれば、それを先に確かめて書く。上のデータに無ければ、Lステップなど別の記録を探し、出所を書いて引く。見つからなければ「属性は未確認」と書き、推測として扱う
+   ・コピーが名指ししている相手と、実際に登録した人が違っていたら、それ自体が大事な発見。なぜその人たちにも届いたのかを考える
+   ・気持ちの説明には、必ず裏付けの事実を1つ以上添える。事実が無い説明は「推測」と明記する`,
+    `考察の文は、広告を知らない人が1回読んで分かるように書く。結論を先に、1文は短く。専門用語や略語（CTR、CVR、CPA、フック、訴求など）は使わず、ふつうの言葉に言い換える。「なぜ」に答えていない文、どの広告にも言える文は消す。`,
+    `LPごとに見る。同じ広告でもLPで登録率が違うか、LPの中のどこで離れていそうかを書く。`,
+    `書いた原因を、自分で疑う。別の説明が成り立たないかを1つずつ確かめる。例：予算が特定の広告に寄っていただけではないか／配信した日数が違うだけではないか／広告セット（相手）の違いではないか／曜日や日付の影響ではないか。成り立つなら原因の書き方を直す。これを、直す所が無くなるまで繰り返す。`,
+    `事実・推測・未確認を分けて書く。事実には上の数字を、推測には「そう考えた根拠」を付ける。数字は上のデータから変えない。自分で計算した数字には式を書く。`,
+    `次にやることを3つまで、効きそうな順に書く。「止める」「予算を寄せる」「新しく試す」のどれかを明示し、何を見れば当たりと判断するかも書く。`
+  ].filter(Boolean);
+  const slides = [
+    '表紙：導線の名前、期間、データの時点',
+    '目次：章の番号と題',
+    '結論：この期間に起きたことを、大きな一言と3つの要点で',
+    '全体の数字：広告費・リストイン・1件の費用・予約・予約1人の費用・新規率' + (hasPv ? '（前の期間との比較つき）' : ''),
+    'ほかの導線と比べる：導線どうしの表（クリック率・クリック1回・LP到達率・登録率・1人の費用・新規率）と、そこから言えること',
+    doFunnel && 'ファネル：表示から予約までの図と、一番細い段、その理由。各段の割合は、ほかの導線の同じ割合と並べて見せる',
+    doFunnel && '配信先（広告セット）ごと：どの相手で取れたか。リストイン数・広告費・登録率を並べる',
+    '誰が来たのか：予約した人の属性の内訳（人数と割合の棒）。ほかの導線の内訳、広告で初めて来た人だけの内訳と並べ、そこから言えることを1文で。属性の記録が無い導線は「未確認」と書いてこの枚を置く',
+    doCr && 'クリエイティブの順位と仕分け：順位の順に、実物の小さな画像・リストイン数・広告費を並べ、当たり／伸びしろ／外れ／まだ判断できない の4列に分ける。基準を書く',
+    doCr && 'クリエイティブごと：当たり → 当たりに共通すること → 伸びしろ → 外れ → 伸びしろと外れから分かること → まだ判断できない の順に並べ、各ボードの下に「ほかの導線では」を1行添える。全部を1本1枚の「考察ボード」にする。中央に実物のデザインを大きく置き、デザインの該当する場所から引き出し線を伸ばして、手書き風の書体で注記を書く。注記は「見た人がそこで何を思ったか」と「なぜ受けたか」（緑の線）／「なぜ受けなかったか」（赤茶の線）を、裏付けの数字と一緒に2〜3行で。注記は1枚に4つ（左右に2つずつ）で、1つ目は「見た人の気持ち」。1つの注記は、見出し1行と本文2〜3行、1行は全角13字まで。上に、その広告の結論を1文で（誰のどんな気持ちに届いたか）。下に、リストイン数・全体に占める割合・広告費・広告費の割合・登録率・クリック率を並べる（1件の費用はボードに載せず、一覧表に参考として薄く載せる）。動画は、冒頭のコマと流れが分かるコマを並べた上で同じように注記する。配信が少ない物も省かず、線を灰色にして「まだ判断できない」と兆しを書く。作品集やフォルダに制作意図の記録があれば読み、意図どおりに受けたか・外れたかを照らして書く',
+    doCr && 'クリエイティブの一覧：全部を順位の順に1表に。当たり／伸びしろ／外れ／まだ判断できない の印つき',
+    'LP：LPごとの数字と、気づいたこと',
+    '原因のまとめ：事実・推測・未確認に分けて',
+    '次にやること：3つまで、優先順'
+  ].filter(Boolean);
+  return `次の広告導線の結果を振り返り、なぜこの結果になったのかを分析して、${SM.out === 'slide' ? 'スライドにまとめてください。' : '文章のレポートにまとめてください。'}
+
+${data}
+
+■ やること
+${steps.map((t, i) => `${i + 1}. ${t}`).join('\n')}
+
+${SM.out === 'slide' ? `■ スライドの構成
+${slides.map((t, i) => `${i + 1}. ${t}`).join('\n')}
+
+■ スライドの作り方
+- DesignNOWのスライド機能で作る。この作業フォルダのルール（AGENTS.md）にあるスライドの基準を、作る前と出す前に読む。
+- 見た目はDesignNOWのトンマナ（法人資料の見た目の決まり）に合わせる。見本は、作業フォルダの 02_ナレッジ/Harukaze/DesignNow/講座/2026-12_AI自動化実演Webセミナー/01_制作物/20261208_広告結果まとめ/ にある一番新しい版のスライド。どの導線でも、この見本と同じ章立て・同じ見た目にそろえる（ページの数はクリエイティブの本数で変わってよい）。
+- 見本の見た目：横1920×縦1080。背景は淡い青みの灰色（#ebeef4）、文字は濃い墨色（#202026）。差し色は紫（#7276f3）・水色（#82beff）・ピンク（#ff8fbb）・緑（#91ffbf）。白いカードに細い黒線。書体は細めのゴシック、考察ボードの注記だけ手書き風。角に小さな図形の飾り。
+- 1枚に言うことは1つ。見出しは、その枚の結論を文で書く（「クリエイティブ分析」ではなく「赤い背景の広告だけが登録を取れている」のように）。
+- クリエイティブの枚には、実物の画像を必ず貼る。画像なしで語らない。
+- 数字は大きく、説明は短く。グラフや図にできるものは図にする。
+- 社内の振り返り用。飾りより、読んですぐ判断できることを優先する。` : `■ まとめ方
+- 最初に結論を3行。その後に、全体の数字、${doFunnel ? 'ファネル、' : ''}${doCr ? 'クリエイティブごと、' : ''}LP、原因のまとめ、次にやること の順。
+- クリエイティブの話には、実物の画像を並べて見せる。`}
+
+■ 出す前に
+- 分析の要点（結論3行と、当たり・外れの分け方）を先に見せてから、${SM.out === 'slide' ? 'スライド' : 'レポート'}を作る。
+- できた物を自分で読み直し、数字が上のデータと合っているか、根拠の無い言い切りが無いかを確かめる。`;
+}
+function smHtml() {
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-sm="${k}" data-smv="${v}" class="${SM[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  return `<div class="card" style="margin-top:14px"><div class="card-b"><div class="ai">
+    <div class="ai-h"><b>この導線の結果をまとめる</b><span>今見ている期間の数字と、広告・LPの実物をAIに渡します。なぜ当たったか・なぜ外れたかをAIが分析し、自分で疑って直した上で、まとめを作ります</span></div>
+    <div class="ai-r"><span>分析する範囲</span>${seg('scope', [['all', '全体とクリエイティブごと'], ['funnel', 'ファネル全体だけ'], ['cr', 'クリエイティブごとだけ']])}</div>
+    <div class="ai-r"><span>まとめ方</span>${seg('out', [['slide', 'スライド'], ['text', '文章のレポート']])}</div>
+    <div class="ai-a"><button class="btn primary" data-sm="go" data-smv="codex">Codexでまとめる</button><button class="btn primary" data-sm="go" data-smv="claude">Claudeでまとめる</button><button class="btn" data-sm="go" data-smv="copy">依頼文をコピー</button><button class="btn" data-sm="go" data-smv="show">依頼文を見る</button></div>
+    <div class="ai-ok" id="smOk"></div><textarea id="smTxt" readonly ${SM.open ? '' : 'hidden'} style="width:100%;height:260px;margin-top:8px;font-size:12px;line-height:1.6">${SM.open ? esc(smBrief()) : ''}</textarea>
+    <div class="ai-n">期間を変えると、その期間の数字でまとめます。「Codexでまとめる」「Claudeでまとめる」を押すと、依頼文が入った状態で新しい会話が開きます。</div>
+  </div></div></div>`;
+}
+function drawChart() {
+  const svg = $('#chart'); if (!svg) return;
+  const cs = AD_DATA.creatives.filter(inCamp), ix = chartIx(), n = ix.length;
+  const days = ix.map(o => ({ date: dateAt(o.i), sel: o.sel, ...derive(sum(cs.map(c => c.daily[o.i]))) }));
+  const W = svg.clientWidth || 700, H = 250, L = 34, R = 50, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
+  const maxL = (Math.max(...days.map(d => d.listin)) || 1) * 1.15, maxC = Math.max(...days.filter(d => isFinite(d.cpa)).map(d => d.cpa), AD_DATA.targetCpa || 0, 1) * 1.2;
+  const bw = pw / n, x = i => L + bw * i + bw / 2, yl = v => T + ph - v / maxL * ph, yc = v => T + ph - v / maxC * ph;
+  const step = Math.ceil(n / 8);
+  let h = '';
+  for (let g = 0; g <= 4; g++) { const y = T + ph * g / 4; h += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#eceae5"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#8a93a6">${Math.round(maxL * (4 - g) / 4)}</text><text x="${W - R + 6}" y="${y + 4}" font-size="10" fill="#8a93a6">¥${Math.round(maxC * (4 - g) / 4 / 100) / 10}k</text>`; }
+  if (hasT()) h += `<line x1="${L}" x2="${W - R}" y1="${yc(AD_DATA.targetCpa)}" y2="${yc(AD_DATA.targetCpa)}" stroke="#e5484d" stroke-dasharray="4 4"/><text x="${W - R - 4}" y="${yc(AD_DATA.targetCpa) - 5}" text-anchor="end" font-size="10" fill="#e5484d">目標 ${yen(AD_DATA.targetCpa)}</text>`;
+  days.forEach((d, i) => {
+    h += `<rect x="${x(i) - bw * .32}" y="${yl(d.listin)}" width="${bw * .64}" height="${T + ph - yl(d.listin)}" rx="3" fill="${d.sel ? '#06c755' : '#cfeeda'}"/>`;
+    if (i % step === 0 || i === n - 1) h += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#8a93a6">${md(d.date)}</text>`;
+  });
+  const pts = days.map((d, i) => isFinite(d.cpa) ? `${x(i)},${yc(d.cpa)}` : null).filter(Boolean);
+  h += `<polyline points="${pts.join(' ')}" fill="none" stroke="#1d2433" stroke-width="2" stroke-linejoin="round"/>`;
+  days.forEach((d, i) => { if (isFinite(d.cpa)) h += `<circle cx="${x(i)}" cy="${yc(d.cpa)}" r="${n > 20 ? 2 : 3}" fill="#fff" stroke="#1d2433" stroke-width="2"/>`; });
+  days.forEach((d, i) => h += `<rect class="hit" data-i="${i}" x="${L + bw * i}" y="${T}" width="${bw}" height="${ph}" fill="transparent"/>`);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = h;
+  const tip = $('#tip');
+  svg.onmousemove = e => { const i = e.target.dataset && e.target.dataset.i; if (i == null) { tip.style.display = 'none'; return; }
+    const d = days[i]; tip.innerHTML = `<b>${md(d.date)}</b><br>リストイン ${int(d.listin)}件<br>1件の費用 ${cpaTxt(d)}<br>広告費 ${yen(d.spend)}`;
+    tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, innerWidth - 190) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; };
+  svg.onmouseleave = () => tip.style.display = 'none';
+}
+
+/* ---------- クリエイティブのランキング ---------- */
+function viewRank() {
+  const list = ranked();
+  const sorts = [['listin', 'リストイン数'], ['cpa', '1件の費用が安い'], ['ctr', 'クリック率'], ['spend', '広告費']];
+  const bar = `<div class="toolbar"><span class="lbl">並び順</span>
+    <div class="seg">${sorts.map(([k, l]) => `<button data-sort="${k}" class="${S.sort === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <span class="spacer"></span><span class="lbl">${list.length}本${(n => n ? `（うち停止済み ${n}本）` : '')(list.filter(x => isOff(x.c)).length)} ・ ${recent()}</span>
+    <div class="seg"><button data-mode="card" class="${S.mode === 'card' ? 'on' : ''}">カード</button><button data-mode="table" class="${S.mode === 'table' ? 'on' : ''}">表</button></div></div>`;
+  if (S.mode === 'table') return bar + `<div class="card tablewrap"><table class="tb"><thead><tr><th>順位</th><th>クリエイティブ</th>${hasT() ? '<th>状態</th>' : ''}<th>リストイン</th><th>1件の費用</th><th>成約</th><th>広告費</th><th>表示</th><th>クリック</th><th>クリック率</th><th>登録率</th><th>LP</th></tr></thead><tbody>
+    ${list.map(({ c, m }, i) => `<tr data-cr="${c.id}" class="${isOff(c) ? 'off' : ''}"><td class="num">${isOff(c) ? '—' : i + 1}</td><td><div class="cn">${thumb(c, 's')}${esc(c.name)}${isOff(c) ? '<span class="offtag">停止済み</span>' : ''}</div></td>
+      ${hasT() ? `<td>${stTag(m)}</td>` : ''}<td class="num"><b>${int(m.listin)}</b></td><td class="num">${cpaTxt(m)}</td><td class="num">${(n => n ? int(n) : '—')(dealSum(d => d.adId === c.id).n)}</td><td class="num">${yen(m.spend)}</td>
+      <td class="num">${int(m.imp)}</td><td class="num">${int(m.click)}</td><td class="num">${pct(m.ctr)}</td><td class="num">${pct(m.cvr, 1)}</td><td>${esc(lpOf(c.lpId).name)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  return bar + `<div class="rank">${list.map(({ c, m }, i) => `
+    <button class="card rc${isOff(c) ? ' off' : ''}" data-cr="${c.id}">
+      <div style="position:relative">${thumb(c)}${isOff(c) ? '<span class="offbadge">停止済み</span>' : `<span class="rkbadge ${i < 3 ? 'g' : ''}">${i + 1}位</span>`}</div>
+      <div class="pad">
+        <div class="nm"><span>${esc(c.name)}</span>${stTag(m)}</div>${c.dup ? `<div class="adset">広告セット：${esc(c.adset)}</div>` : ''}
+        <div class="hero"><b class="num">${int(m.listin)}</b><span>リストイン ・ 1件 ${cpaTxt(m)}</span></div>
+        <div class="ms"><div>広告費<b class="num">${yen(m.spend)}</b></div><div>クリック率<b class="num">${pct(m.ctr)}</b></div><div>登録率<b class="num">${pct(m.cvr, 1)}</b></div></div>
+        ${(t => t.n ? `<div class="deal-c">成約 <b>${int(t.n)}</b>件${t.amt ? ' ・ 売上 ' + yen(t.amt) : ''}</div>` : '')(dealSum(d => d.adId === c.id))}
+        <div class="lp">→ ${esc(lpOf(c.lpId).name)}${c.tag === false ? ' ・ <span class="notag">目印なし</span>' : ''}</div>
+      </div></button>`).join('')}</div>`;
+}
+
+/* ---------- LP ---------- */
+function lpStat(lp) {
+  const cs = AD_DATA.creatives.filter(c => c.lpId === lp.id && inCamp(c));
+  return { cs, m: derive(sum(cs.flatMap(c => slice(c)))) };
+}
+function viewLp() {
+  const lp = lpOf(S.lp), cur = lpStat(lp);
+  const lpCvr = m => m.lpview ? m.listin / m.lpview : 0;
+  return `<div class="lpgrid">
+    <div class="lpside">
+      <div class="card"><div class="card-h"><h2>LP一覧</h2><span class="sub">UTAGEから取得 ・ ${lpsNow().length}本</span></div>
+        ${(() => { let h = '', g = null, st = null, n = 0;
+          for (const l of lpsNow()) {
+            if (l.group !== g) { g = l.group; st = null; n = 0; h += `<div class="lpgroup">${esc(l.group)}<span>${esc(l.funnel)}</span></div>`; }
+            if ((l.stage || '') !== st) { st = l.stage || ''; n++; if (st) h += `<div class="lpstage"><i>${n}</i>${esc(st)}</div>`; }
+            const { cs, m } = lpStat(l);
+            h += `<button class="lpi ${l.id === S.lp ? 'on' : ''}" data-lp="${esc(l.id)}">${lpSw(l)}
+              <span class="tx"><b class="nm">${esc(l.name)}</b><span class="url">${esc(String(l.url).replace(/^https?:\/\//, ''))}</span>
+              ${l.entry === false ? '' : cs.length ? `<span class="ms"><span>LP到達<b class="num">${int(m.lpview)}</b></span><span>リストイン<b class="num">${int(m.listin)}</b></span><span>登録率<b class="num">${pct(lpCvr(m), 1)}</b></span><span>広告<b class="num">${cs.length}</b></span></span>` : '<span class="ms none">今は広告を流していません</span>'}</span></button>`;
+          }
+          return h; })()}</div>
+      <div class="card"><div class="card-h"><h2>このLPに流している広告</h2></div>
+        <div class="toplist">${cur.cs.length ? cur.cs.map(c => ({ c, m: stat(c) })).sort((a, b) => b.m.listin - a.m.listin).map((x, i) => `
+          <button class="toprow" data-cr="${x.c.id}"><span class="rk">${i + 1}</span>${thumb(x.c, 's')}
+            <span><div class="nm">${esc(x.c.name)}</div><div class="mt">1件 ${cpaTxt(x.m)}</div></span><span></span>
+            <span class="big num">${int(x.m.listin)}<small>リストイン</small></span></button>`).join('') : `<div class="card-b" style="color:var(--ink-3)">${lp.entry === false ? '広告から直接は流していません。入口のLPで登録した後に表示されるページです。' : 'このキャンペーンでは使っていません。'}</div>`}</div></div>
+    </div>
+    <div class="win">
+      <div class="win-ttl"><b>${esc(lp.name)}</b>${lp.stage ? `<span class="tag stage">${esc(lp.stage)}</span>` : ''}<span class="sub">${esc(lp.group || '')}</span></div>
+      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="win-url">${esc(lp.url)}</span>
+        <div class="seg"><button data-dev="pc" class="${S.dev === 'pc' ? 'on' : ''}">PC</button><button data-dev="sp" class="${S.dev === 'sp' ? 'on' : ''}">スマホ</button></div>
+        <a class="btn" href="${esc(lp.url)}" target="_blank" rel="noopener">別タブで開く ↗</a></div>
+      <div class="win-body ${S.dev}"><div class="lpframe"><iframe src="${esc(lp.url)}" title="${esc(lp.name)}" loading="lazy"></iframe></div></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 改善案づくり：DesignNOW（Codex／Claude Code）に渡す依頼文を、この広告の実物と成績から組み立てる ---------- */
+let BRIEF = '', BRIEF_ID = null;
+/* ROAS予測に使う想定値（予約→成約の率・単価）。このブラウザにだけ覚える */
+const FC = { attend: 70, close: 5, price: 298000 };
+try { Object.assign(FC, JSON.parse(localStorage.getItem('hz-fc') || '{}')); } catch (e) {}
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.fc; if (!k) return; const v = +e.target.value; if (!(v >= 0)) return; FC[k] = v; try { localStorage.setItem('hz-fc', JSON.stringify(FC)); } catch (x) {} render(); });
+let DEALS = [];  /* 手で記入した成約（deals.json）。adId が空の行は導線全体の成約 */
+/* 今見ている期間の成約を合計する。pred で広告や導線を絞る */
+function dealSum(pred) {
+  if (!AD_DATA.creatives.length) return { n: 0, amt: 0 };
+  const wset = new Set(AD_DATA.creatives[0].daily.slice(...win()).map(d => +d.date));
+  const day = v => { const [y, m, dd] = String(v).split('-').map(Number); return +new Date(y, m - 1, dd); };
+  return DEALS.filter(d => pred(d) && wset.has(day(d.date))).reduce((t, d) => ({ n: t.n + (+d.count || 0), amt: t.amt + (+d.amount || 0) }), { n: 0, amt: 0 });
+}
+/* 成約の数字のまとまり（成約数・売上・成約率・成約1件の費用・ROAS）。m は同じ範囲の広告の数字 */
+function dealGrid(t, m, id, note) {
+  return `<div class="mgrid"><div>成約<b class="num">${int(t.n)}</b></div><div>売上<b class="num">${t.amt ? yen(t.amt) : '—'}</b></div><div>成約率（成約÷リストイン）<b class="num">${t.n > 0 && m.listin ? (t.n / m.listin * 100).toFixed(1) + '%' : '—'}</b></div><div>成約1件の費用<b class="num">${t.n > 0 && m.spend ? yen(m.spend / t.n) : '—'}</b></div><div>ROAS（売上÷広告費）<b class="num">${t.amt > 0 && m.spend ? (t.amt / m.spend * 100).toFixed(0) + '%' : '—'}</b></div></div>
+    <div class="deal-a"><a class="btn" data-deal="${esc(id)}" href="${REPO}/actions/workflows/add-deal.yml" target="_blank" rel="noopener">成約を記入する</a><span class="deal-n" id="dealOk">${note}</span></div>`;
+}
+let ATT = { items: [] };  /* 予約した人の属性（attributes.json）。マーケツールの予約後アンケートの人数だけ。名前は入れない */
+let LST = { items: [] };  /* Lステップで確かめた実際のLINE登録（lstep.json）。人数の集計だけ。名前は入れない */
+let MKT = { items: [] };  /* マーケツールから持ってきた予約数（marketing.json） */
+const GENRES = [
+  ['写真', [['エディトリアル', 'ファッション誌の誌面のような、作り込んだ写真と大胆な余白'], ['シネマティック', '映画のワンシーンのような光と色、横長の画の切り取り方'], ['ドキュメンタリー', '作り込まないスナップ写真。現場の空気と生っぽさ'], ['モノクロ写真', '白黒の写真と、1色だけの差し色'], ['物撮り', 'スタジオで撮った物の写真。人を出さず、物と光と影で見せる']]],
+  ['グラフィック', [['タイポグラフィ', '絵を使わず、文字の大きさ・太さ・組み方そのものを絵にする'], ['スイススタイル', 'グリッド、サンセリフ体、左揃え、少ない色。整理された国際様式'], ['ミニマル', '要素を限界まで削る。余白が主役'], ['ブルータリズム', '太い文字、むき出しの枠線、荒い配置。わざと整えすぎない'], ['バウハウス', '丸・三角・四角と原色で組む幾何学の構成'], ['日本のポスターグラフィック', '大胆な色面と記号的な形で見せる、ポスターの系譜'], ['図解', '図・矢印・数字で、仕組みや流れを一目で見せる'], ['メンフィス', '80年代の、柄・原色・ふぞろいな図形の組み合わせ']]],
+  ['アート', [['コラージュ', '写真や紙の切り抜きを貼り合わせる。切り口、重なり、大きさのずれ'], ['シュルレアリスム', '現実にはあり得ない組み合わせや大きさを、写実的に描く'], ['ポップアート', '原色、太い輪郭、網点。大量印刷の広告や漫画の引用'], ['アールデコ', '金と黒、左右対称、直線的な幾何学の装飾'], ['アールヌーボー', '植物のような曲線の装飾と、飾り枠'], ['ロシア構成主義', '赤・黒・白、斜めの構図、写真と太い文字の組み合わせ'], ['パンク・ZINE', 'コピー機の荒れ、手で切った文字、貼り合わせの雑誌'], ['キュビスム', '対象を面に分けて、複数の向きから組み直す'], ['抽象', '形と色と筆の跡だけで、気分を作る'], ['浮世絵・和モダン', '平らな色面、輪郭線、和の配色と余白'], ['サイケデリック', 'うねる文字と、ぶつかり合う強い色']]],
+  ['イラスト', [['フラットイラスト', '陰影の少ない平らな色面のイラスト'], ['線画', '線だけで描く。色は1〜2色'], ['水彩', 'にじみと紙の質感がある手描き'], ['漫画', 'コマ、集中線、スクリーントーン'], ['リソグラフ', '2〜3色の版ずれと、ざらついたインクの刷り'], ['昭和レトロ', '昭和の広告や看板の配色と書体'], ['アメリカンヴィンテージ', '50年代アメリカの広告イラストと手描き文字'], ['絵本', 'やわらかい手描きと、物語の一場面'], ['ピクセルアート', '粗いドットで描く、昔のゲーム画面'], ['アイソメトリック', '斜め上から見た、立体的な図のイラスト']]],
+  ['立体・デジタル', [['3D・クレイ', '粘土のような丸い立体と、やわらかい光'], ['ペーパークラフト', '紙を切って重ねた立体と、その影'], ['Y2K', '2000年前後の、メタリック・透明感・未来っぽい丸い形'], ['サイバーパンク', '夜の街、ネオン、強い明暗'], ['ヴェイパーウェイヴ', 'ピンクと水色、古いパソコン画面、彫像'], ['グラデーション', 'なめらかな色の移り変わりと、ガラスのような透明な面'], ['グリッチ', '画面の乱れ、色ずれ、走査線'], ['ハーフトーン', '網点と2色刷りで見せる写真']]],
+  ['広告の定石（3B）', [['3B・美人（Beauty）', '人の顔を主役にする。目線と表情で目を止める。実際に撮った写真に見える肌と表情にする'], ['3B・赤ちゃん（Baby）', '赤ちゃんや小さな子どもを主役にする。しぐさと表情で目を止め、コピーの意味と結びつける'], ['3B・動物（Beast）', '犬や猫などの動物を主役にする。表情やしぐさを、コピーの意味と結びつける']]],
+];
+const B = { fix: [], kind: 'genre', gen: [] };  /* fix：固定する要素（空＝AIが決める。2つまで選べる）。kind：banner＝改善5案、motion＝動画にする */
+function briefFor(c) {
+  const m = stat(c), lp = lpOf(c.lpId) || {}, proj = AD_DATA.projects.find(p => p.campaignIds.includes(c.campaignId));
+  const peers = AD_DATA.creatives.filter(x => x.campaignId === c.campaignId), avg = derive(sum(peers.flatMap(x => slice(x))));
+  const noCv = avg.listin < 5;  /* この導線は登録をMetaでほぼ計測できていない → クリックで比べる */
+  const live = peers.map(x => ({ x, m: stat(x) })).filter(o => o.m.spend > 0).sort((a, b) => noCv ? b.m.ctr - a.m.ctr : b.m.listin - a.m.listin);
+  const rk = live.findIndex(o => o.x.id === c.id) + 1, abs = u => { try { return new URL(u, location.href).href; } catch (e) { return u; } };
+  const cmp = (v, a) => !a ? '' : v >= a * 1.1 ? '（導線の平均より高い）' : v <= a * .9 ? '（導線の平均より低い）' : '（導線の平均並み）';
+  const hyp = [];
+  if (avg.ctr && m.ctr <= avg.ctr * .9) hyp.push('クリック率が導線の平均より低い → 最初の一目で止まっていない可能性。掴みのコピーと、目に入る主役の絵を優先して変える。');
+  if (!noCv && avg.ctr && m.ctr >= avg.ctr * 1.1 && avg.cvr && m.cvr <= avg.cvr * .9) hyp.push('クリックはされるが登録に進んでいない → 広告の約束とLPの中身がずれている可能性。LPの訴求に寄せたコピーを試す。');
+  if (noCv && avg.ctr && m.ctr >= avg.ctr * 1.1) hyp.push('クリック率は導線の平均より高い → 掴みは効いている。今の掴みを残して、素材と世界観の違いでさらに伸びるかを見る。');
+  if (!noCv && avg.cvr && m.cvr >= avg.cvr * 1.1) hyp.push('登録率は導線の平均より高い → 訴求は合っている。訴求は残して、見た目（素材・世界観）で表示とクリックを伸ばす。');
+  if (!hyp.length) hyp.push('数字は導線の平均並み → どの軸が効くかまだ分からない。3つの軸を均等に試す。');
+  const head = `■ 元の広告
+- 名前：${c.name}
+- 導線：${proj ? proj.name : ''}
+- 種類：${c.format}
+- 画像：${imgOk(c.imageUrl) ? abs(c.imageUrl) : '（未登録。実物を添付します）'}${c.format === '動画' ? `\n- 動画：${imgOk(c.videoUrl) ? c.videoUrl + (c.videoSec ? `（${c.videoSec}秒）` : '') : '（取得できていません。動画ファイルを添付します）'}` : ''}
+- リンク先のLP：${lp.url || '（不明）'}
+
+■ 成績（${recent()}）
+- 広告費 ${yen(m.spend)}／表示 ${int(m.imp)}／クリック ${int(m.click)}
+- クリック率 ${pct(m.ctr)}${cmp(m.ctr, avg.ctr)}
+${noCv ? `- 登録数：この導線はMetaで登録を計測できていないので、クリック率で判断する
+- 1クリックの費用 ${yen(m.cpc)}（導線の平均 ${yen(avg.cpc)}）
+- 導線の中の順位：クリック率で ${rk || '—'}位／${live.length}本` : `- 登録率 ${pct(m.cvr, 1)}${cmp(m.cvr, avg.cvr)}
+- リストイン ${int(m.listin)}件／1件の費用 ${cpaTxt(m)}（導線の平均 ${cpaTxt(avg)}）
+- 導線の中の順位：リストイン数で ${rk || '—'}位／${live.length}本`}
+
+■ 数字から見た仮説
+${hyp.map(h => '- ' + h).join('\n')}
+`;
+  if (c.format === '動画') return `DesignNOWとして、次の動画広告の「編集の型」を読み取り、同じ型で新しい素材を編集できるようにしてください。
+
+${head}
+■ 手順
+1. 動画を取ってくる。上の「動画」のURLから動画ファイルをダウンロードして、作業フォルダに保存する（URLは数日で切れるので最初にやる）。
+2. 動画を実際に見る。ffmpeg などで次の3つを取り出し、コマの画像は必ず開いて目で確認する。
+   - 0.5〜1秒ごとのコマ画像
+   - 場面が切り替わる位置（カットの時刻の一覧）
+   - 音声（セリフ・ナレーションは文字に起こす）
+   読み取れなかった項目は「読み取れず」と書く。推測で埋めない。
+3. 編集の型を言葉にする。
+   - 冒頭3秒の掴み：何を見せ、何と言っているか。なぜ指が止まるのか
+   - 構成表：「何秒〜何秒｜画面に映るもの｜テロップ｜セリフ・ナレーション｜音」を、最初から最後まで
+   - カット：本数、1カットの平均の長さ、最短と最長、つなぎ方、ズームや揺れなどの動き
+   - テロップ：書体の系統と太さ、色、縁取りや座布団、位置、1画面の文字数、出し方、強調する言葉の扱い
+   - 音：BGMの雰囲気とテンポ、音量を上げ下げする所、効果音を入れる所、無音の使い方
+   - CTA：何秒から、どんな言葉と見た目で、どれくらいの長さ出すか
+4. 使う素材を、手元の素材フォルダから選ぶ。BGM・効果音・テロップの書体は、必ず次のフォルダの中から選んで使う。AIで音を作らない。ネットから新しく持ってこない。編集ソフトに最初から入っている音や書体で済ませない。
+   - BGM：~/動画/BGMのコピー/ （雰囲気ごとのフォルダに分かれている。エモい・コミカル・シネマティック・ワクワク・不穏・感動・日常 など）
+   - 効果音：~/動画/SEファイル/
+   - テロップの書体とスタイル：~/動画/フォント/ （フォントファイルと、Premiere Pro のテロップスタイル .prtextstyle）
+   選び方：まずフォルダの中を一覧する。手順3で言葉にした「元の動画の音の雰囲気とテンポ」「効果音が鳴る場面の種類」に近い候補を、ファイル名と長さから数本に絞り、実際に音を確かめて決める。テロップは、元の動画の書体の系統・太さ・色に一番近いスタイルを選ぶ。
+   選んだファイル名と、選んだ理由を1行ずつ書く。合うものが無い場合は、無いと報告して、近い候補を2つ挙げる。勝手に別の素材で埋めない。
+5. それを「編集指示書」にまとめる。使う素材のファイル名も入れる。別の素材にそのまま当てはめられるように、秒数の割り振り・テロップの設定値（色・大きさ・位置）・カットのテンポを数字で書く。指示書は作業フォルダに1つのファイルで保存する。
+6. 上の成績と仮説から、変えると良さそうな点を3つ挙げる（冒頭／テロップ／CTAのどれを変えるかを分けて）。
+7. ここで一度止まり、指示書の要点と選んだ素材を見せて「新しい素材（動画・台本）を渡してください」と聞く。
+8. 素材を渡されたら、編集指示書どおりに、選んだBGM・効果音・テロップスタイルを使って編集して書き出す。比率と長さの目安は元の動画に合わせる。フォント・カットのテンポ・BGMと効果音の入れ方・CTAを、元の型にそろえる。書き出した後、元の動画と並べて、型がそろっているかを自分で見比べる。
+
+※ 「画像」のURLはサムネイルです。読み取りには必ず「動画」の実物を使ってください。`;
+  const fixTxt = { copy: 'コピー', material: '素材', world: '世界観' };
+  const defTxt = {
+    copy: 'コピー ＝ バナーに入っている言葉すべて（メインコピー・サブコピー・日時などの情報）。',
+    material: '素材 ＝ 主役の絵そのもの。人物なら「同じ人」（顔・髪型・年齢感・服）、物なら「同じ物」。その絵の描き方（写真か、イラストか、線画か。線の太さ・塗り・質感）も素材に含む。',
+    world: '世界観 ＝ 絵のタッチ（線画・水彩・写真・立体など）、配色、書体、レイアウト、余白、質感。見た瞬間の「同じシリーズだ」という印象を作っているもの全部。'
+  };
+  const keepTxt = {
+    copy: 'コピー：一字一句同じ。改行の位置、大きさの順番、強調している箇所も同じ。',
+    material: '素材：元のバナーの絵を参照画像として使い、同じ人・同じ物を、同じ描き方で出す。線画を写真にしない。平面のイラストを立体や紙細工にしない。別人にしない。',
+    world: '世界観：絵のタッチ、書体、レイアウト、余白、質感を元のまま。元と並べた時に、同じシリーズの広告に見えること。布・紙・看板・手紙など、別の物に見立てた見せ方にしない。'
+  };
+  const varyTxt = {
+    copy: 'コピー：言葉の切り口だけを変える（悩みから入る／得られる未来から入る／数字から入る、など）。文字数は元と同じくらい。絵・配色・レイアウトには手を付けない。',
+    material: '素材：同じ人物・同じ描き方のまま、ポーズ・しぐさ・場面のどれかだけを変える。人物でない場合は、同じ描き方のまま、描くモチーフだけを変える。描き方（タッチ）は変えない。',
+    world: '世界観：背景色・配色の組み合わせ・書体・レイアウトのうち、1案につき1つだけを変える（例：同じ絵のまま背景色だけ変える）。絵のタッチは変えない。'
+  };
+  const fixAll = ['copy', 'material', 'world'], fixed = fixAll.filter(k => B.fix.includes(k)), free = fixAll.filter(k => !B.fix.includes(k));
+  const defBlock = `■ 3つの要素の決まり（この意味で使う）
+${fixAll.map(k => '・' + defTxt[k]).join('\n')}`;
+  const fixBlock = !fixed.length ? `${defBlock}
+
+■ 最初にやること：要素分析
+このバナーを上の3つの要素に分けて言葉にし、成績と仮説から、当たっている要因だと思う要素を2つ選ぶ。その2つを「固定する要素」にして、残りの1つだけを変える。選んだ理由を1〜2行で書いてから作り始める。
+固定する時の決まりと、変える時の決まりは次のとおり。
+${fixAll.map(k => '・固定する時 ─ ' + keepTxt[k]).join('\n')}
+${fixAll.map(k => '・変える時 ─ ' + varyTxt[k]).join('\n')}`
+    : `${defBlock}
+
+■ 固定する要素（本人の指定・${fixed.length}つ）
+${fixed.map(k => '・' + keepTxt[k]).join('\n')}
+■ 変える要素
+${free.map(k => '・' + varyTxt[k]).join('\n')}`;
+  const rule1 = fixed.length === 1
+    ? `変える要素は2つ（${free.map(k => fixTxt[k]).join('・')}）あるが、1案で動かすのはどちらか片方だけ。もう片方は元のままにする。`
+    : '変えるのは、変える要素の中の1点だけ。それ以外は元のバナーと同じにする。';
+  if (B.kind === 'genre') {
+    const all = GENRES.flatMap(g => g[1]), pick = all.filter(g => B.gen.includes(g[0]));
+    const N = pick.length || 5;
+    const genBlock = pick.length ? `■ ジャンル（本人の指定・${N}つ。1ジャンルにつき1案）
+${pick.map(g => '・' + g[0] + ' ─ ' + g[1]).join('\n')}
+指定されたジャンルだけで作る。ジャンルを足したり、入れ替えたりしない。`
+      : `■ ジャンル（5つ選ぶ）
+下の一覧から、互いに遠い5つを選ぶ。同じ【系統】から2つ選ばない。この広告の中身と、届けたい相手に合う理由を1行ずつ書く。
+一覧はデザインのジャンルのごく一部。一覧に無くても、もっと合うジャンルがあれば使ってよい（その時はジャンルの名前と、どんな作法かを1行で書く）。
+${GENRES.map(g => '【' + g[0] + '】\n' + g[1].map(x => '・' + x[0] + ' ─ ' + x[1]).join('\n')).join('\n')}`;
+    return `DesignNOWのバナー機能で、次の広告バナーを、デザインのジャンルをガラッと変えた${N}案に作り替えてください。同じコピーのまま、どの見た目の方向が伸びるかを確かめるための案です。
+
+■ この仕事の水準（一番大事）
+これは「AIに作らせたバナー」ではなく、一流のアートディレクターが自分の名前で出す仕事として作る。型にはめなくてよい。自由に作る。
+コンセプトごとに合う世界観は違う。案ごとに、そのコンセプトが一番生きる世界観を自分で決めて、最後まで作り切る。無難にまとめた案、妥協した案は要らない。
+
+${genBlock}
+
+${head}
+■ 固定するもの
+・コピー：バナーに入っている言葉は一字一句同じ。どれが一番大きいか（メインコピー → サブコピー → 日時などの情報）の順番も同じ。新しい言葉は足さない。絵の中にも文字を入れない（看板・画面・吹き出し・ラベルの文字も不可）。
+・事実：日付・講師名・ロゴ・価格。LPの内容と食い違う約束は書かない。
+・サイズと比率。
+
+■ 自由にしてよいこと
+・コピー以外の全部。世界観、絵を使うか使わないか、構図、重心の位置、書体、色、質感、余白、改行の位置と文字の置き場所。
+・元のバナーに似せない。元の人物・色・構図を引き継がない。元の画像は、コピーと事実を正確に読み取るためだけに開く。並べた時に、別のデザイナーが作った別の広告に見えること。色を少し変える、配置をずらす、背景を差し替えるだけの案は要らない。
+・ジャンルを飾りとして乗せない。元の絵にフィルターをかける、枠や柄を足す、だけの案は不可。そのジャンルの作法で、レイアウト・書体・絵・色・質感を一から組む。そのジャンルの一流の仕事の水準で作る。
+・${N > 1 ? '案どうしは、レイアウトの骨組みから変える。同じ配置の色違いにしない。似た案が2つあれば、片方を作り直す。' : '1案でも手を抜かない。'}
+
+■ 自由の中で、必ず通すこと
+1. 主役はコピー。スマホの大きさで見て、1秒でメインコピーが読めること。何の広告か分からなくなる絵にしない。世界観の面白さと読みやすさがぶつかったら、読みやすさを取る。
+2. 決めたことは、端から端まで徹底する。左揃えと決めたら、メインコピーから日時・ロゴまで、全部の左端を同じ1本の線に乗せる。中央揃えなら、全部を同じ中心線に乗せる。端からの余白、文字の大きさの段差、間隔も、決めたら全部に通す。
+   理由：中途半端に混ざった瞬間に、どんな世界観でも素人の仕事に見えるから。
+3. 絵（素材）は、主役を1つに絞って、その1つを作り込む。主役は大きく、迷いなく置き、質感・光・細部まで仕上げる。数を増やして画面を埋めない。なぜそこにあるかを1行で言えない物（小物、アイコン、図形、飾り、模様）は入れない。素材を重ねるのが作法のジャンルでも、主役は1つ。
+   理由：ダサくなる一番の原因は、素材の入れすぎ。ただし絵を無くせばよいのではない。絵の数を減らして、1つの質を上げる。
+4. 書体は、案ごとに、実在する書体の名前と太さまで決めて、画像への指示に書く（例：A1明朝のBold、Helvetica NeueのThin）。そのジャンルの一流の仕事で実際に使われている書体から選ぶ。「ゴシック体」「明朝体」「太い文字」のような書き方で済ませない。
+   理由：書体をあいまいにすると、画像生成はいつもの安い見た目の文字を出す。書体が弱いと、ほかが良くても全体がダサく見える。
+5. 実物として通用すること。刷られたポスター、雑誌の紙面、実際に撮った写真として、本物の隣に並べられるかで判断する。
+   画像生成が何も言われずに出す絵（つるっとした質感、理由のない発光やぼかし、紫と青のグラデーション、真ん中に主役を置いた左右対称、ロボットや光る脳、整いすぎた顔、絵の上に浮いた文字）は、設計ではなく癖。出たら作り直す。
+6. 画像への指示は具体的に書く。「かっこよく」「おしゃれに」と書かない。何を・どこに・どの大きさで、書体と太さ、色、光の向き、質感まで書く。
+   理由：あいまいな言葉は、画像生成のいつもの癖をそのまま呼び出すから。
+
+■ 妥協しない作り方
+1. 作る前に、${N}案を「ジャンル／世界観と、主役の絵／組み（揃え・重心の位置・書体の名前と太さ・色）／このジャンルで狙うこと」の4点で1〜2行ずつ並べて見せる。
+2. 1回で終わらせない。作ったら縮小して見て、「これを自分の作品集に載せるか」で判断する。載せないなら、どこが弱いかを言葉にして作り直す。載せられる水準になるまで繰り返す。
+3. 出す前に、案ごとに確かめる。
+   ・揃えの線を引いて、ずれている要素がないか。
+   ・素材を1つずつ隠して、無くても伝わる物が残っていないか。
+   ・文字の形が崩れていないか。指定した書体に見えるか。安っぽい書体に見えたら作り直す。
+   ・元のバナーと全案を並べて、元に似すぎている案・互いに似ている案がないか。
+4. 良い案だけを出す。数合わせの案は出さず、足りない分は作り直す。
+
+■ 出すもの
+- 完成したバナー${N}枚。ファイル名は「${c.name}_01_ジャンル名」のように、番号とジャンル名を付ける。
+- 元のバナーと${N}案を並べた比較の1枚。
+- 各案に「ジャンル／確かめたい仮説／何を直して今の形になったか」を1行ずつ。`;
+  }
+  if (B.kind === 'lp') return `DesignNOWのLP機能で、次の広告バナーと同じ世界観・同じコンセプトのLPを作ってください。バナーを押した人が、開いた瞬間に「さっきの広告の続きだ」と分かるLPにして、予約率を上げるのが目的です。
+
+${head}
+■ 文章（ライティング）の決まり
+1. 文章は、今のLP（上の「リンク先のLP」）をそのまま使う。最初に今のLPを開いて、全セクションの文言・順番・CTAの文言とリンク先・日時・講師名・実績の数字を書き出す。
+2. 文言は書き換えない。変えてよいのは、ファーストビューのメインコピーをバナーのメインコピーにそろえることだけ。そろえる時は、今のLPの約束と食い違わないかを確かめ、変える前と後を並べて見せる。
+3. 今のLPが開けない・読み取れない時は、推測で書かずに止まり、LPの原稿を渡すよう求める。DesignNOWのナレッジにこの講座の情報があれば、事実確認に使う。
+
+■ 見た目（世界観）の決まり
+1. バナーを読み取り、配色（地の色・文字の色・差し色）、書体の印象、主役の絵の種類とタッチ、余白の取り方、全体の温度感を言葉にする。これをLP全体の決まりにする。
+2. ファーストビューは、バナーをそのまま縦に伸ばした続きに見えるように作る。同じ地の色、同じ主役の絵（同じタッチで描き直してよい）、同じメインコピー。
+3. 2つ目以降のセクションも同じ世界観でそろえる。途中で別の配色や別のタッチの絵に変えない。写真を使うセクションも、色味をバナーに合わせる。
+4. CTAボタンは、バナーの世界観の中で一番目立つ色にする。文言とリンク先は今のLPのまま。
+5. スマホで見る前提。文字は読める大きさにし、1画面に情報を詰め込まない。
+
+■ 進め方
+1. 作る前に「今のLPの構成の書き出し」「バナーから読み取った世界観」「ファーストビューの案」を見せて、一度止まる。
+2. OKが出たら全体を作る。レイアウトは今のLPの順番を基本にし、変える所があれば理由を1行ずつ書く。
+3. 出す前に、バナーとLPのファーストビューを並べた比較の1枚を作り、同じ広告の続きに見えるかを自分で確かめる。
+
+■ 出すもの
+- LP一式（スマホ幅）。名前は「${c.name}_LP」。
+- バナーとファーストビューを並べた比較の1枚。
+- 今のLPから変えた所の一覧（文言・順番・見た目）。`;
+  if (B.kind === 'motion') return `DesignNOWの動画（モーション）機能で、次の広告バナーを動画広告にしてください。
+
+${head}
+■ やってほしいこと
+1. 上の画像を読み取り、コピー・素材・世界観をそのまま保つ（言葉は一字も変えない）。
+2. 静止画を動かすだけにしない。最初の1秒で目を止める動き、コピーが読める順に出てくる流れ、最後に行動を促す締め、の3つを設計する。
+3. 長さは6〜10秒。比率は元と同じ版と、縦長（9:16）版の2つ。音が無くても伝わるようにする。
+4. 日付・講師名・ロゴ・価格などの事実は変えない。
+5. 動きの方向が違う案を2つ作り、何を狙った動きかを1行ずつ付ける。`;
+  return `DesignNOWのバナー機能で、次の広告バナーの改善案を5案作ってください。ABテストに出して、PDCAを回すための案です。
+
+■ この仕事の水準（一番大事）
+- クオリティだけは絶対に妥協しない。ダサい物、「AIで作った」と分かる物は出さない。
+- どう仕上げるかは任せる。1案ずつ、こだわって本気で作る。数をそろえるために質を落とさない。
+
+${head}
+${fixBlock}
+
+■ 作り方の決まり
+1. これはABテスト用。一番伸びているバナーに寄せたまま、1か所だけ違う案を作る。何が効いたかを後で言えるようにするため。
+2. ${rule1}
+3. 5案は、変える点がそれぞれ違うこと（同じ点を5回変えない）。ただし5案とも、元のバナーと並べて「同じシリーズ」に見えること。別の広告に見える案は出さない。
+4. 元のバナーの画像を必ず参照画像として読み込み、固定する要素はそこから引き継ぐ。記憶や説明文から描き直して似せない。
+5. 奇抜さは要らない。バナーを布・紙・看板・手紙など別の物に見立てる仕掛けは入れない。見た人が不自然だと感じる絵は出さない。
+6. 日付・講師名・ロゴ・価格などの事実は変えない。LPの内容と食い違う約束は書かない。
+7. サイズと比率は元と同じ。
+
+■ 情報量の決まり（コピーが一瞬で入ること）
+1. どの案でも主役はコピー。スマホの大きさで見て、1秒でメインコピーが読めること。読めない案は出さない。
+2. 絵はコピーを伝えるためのもの。絵だけで別のことを訴えない。絵が強すぎてコピーが負けるなら、絵を引く。
+3. 写真やイラストの中に、文字を入れない（看板・画面・吹き出し・ラベルなどの文字も不可）。バナーに入る文字は、元のバナーにある文言だけ。新しい売り文句・バッジ・注釈を足さない。
+4. 主役の絵は1つ。小物や飾りを増やして画面を埋めない。この広告の中身と関係が説明できない絵は入れない。
+5. 元のバナーより文字の数も要素の数も増やさない。
+6. 出す前に、案ごとに「メインコピーが最初に目に入るか」「文字が入った絵になっていないか」「何の広告か分からない絵がないか」を見直し、当てはまる案は作り直す。
+
+■ 出すもの
+- 完成したバナー5枚。ファイル名は「${c.name}_A」〜「_E」。
+- 各案に「固定したもの／変えた1点／確かめたい仮説」を1行ずつ。
+- 元のバナーと5案を並べた比較の1枚。
+- 作る前に、5案の「どこを1点変えるか」を1行ずつ並べて見せる（かぶっていたら、作る前に入れ替える）。
+- 出す前に、元のバナーと1案ずつ並べて見比べる。固定した要素が元と違って見える案は、出さずに作り直す。`;
+}
+function aiRender() {
+  const c = AD_DATA.creatives.find(x => x.id === BRIEF_ID); if (!c || !$('#aiBox')) return;
+  const video = c.format === '動画';
+  BRIEF = briefFor(c);
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-bk="${k}" data-bv="${v}" class="${B[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const open = !$('#aiTxt') ? false : !$('#aiTxt').hidden;
+  $('#aiBox').innerHTML = video ? `
+    <div class="ai-h"><b>この動画の編集の型を読み取る</b><span>テロップ・カットのテンポ・BGM・効果音・CTAを言葉にして編集指示書にし、新しい素材を同じ型で編集します</span></div>
+    <div class="ai-a"><button class="btn primary" data-brief="codex">Codexで始める</button><button class="btn primary" data-brief="claude">Claudeで始める</button><button class="btn" data-brief="copy">依頼文をコピー</button><button class="btn" data-brief="show">依頼文を見る</button></div>
+    <div class="ai-ok" id="aiOk"></div><textarea id="aiTxt" readonly ${open ? '' : 'hidden'}></textarea>
+    <div class="ai-n">${imgOk(c.videoUrl) ? '「Codexで始める」「Claudeで始める」を押すと、依頼文と動画のURLが入った状態で、それぞれの新しい会話が開きます。AIが動画を自分で取ってきて読み取ります。' : '「Codexで始める」「Claudeで始める」を押すと、依頼文が入った状態で新しい会話が開きます。この広告は動画の実物が取れていないので、動画ファイルを一緒に添付してから送ってください。'}</div>` : `
+    <div class="ai-h"><b>DesignNOWでより良いクリエイティブにする</b><span>${B.kind === 'lp' ? 'このバナーと同じ世界観・コンセプトのLPを作ります。文章は今のLPをそのまま使います' : B.kind === 'motion' ? 'このバナーを動画広告にします' : B.kind === 'genre' ? 'コピーはそのまま、デザインのジャンルをガラッと変えた案を作ります。ジャンルは好きなだけ選べて、選んだ数だけ案ができます。おまかせならAIが5つ選びます' : '伸びているバナーに寄せたまま、1か所だけ違う5案を作ります。固定する要素は2つまで選べます'}</span></div>
+    <div class="ai-r"><span>作るもの</span>${seg('kind', [['genre', 'ジャンルを変える'], ['banner', '1点だけ変えて5案'], ['motion', '動画にする'], ['lp', 'この世界観でLPを作る']])}</div>
+    ${B.kind === 'banner' ? `<div class="ai-r"><span>固定する要素</span><div class="seg">${[['auto', 'AIが分析して決める'], ['copy', 'コピー'], ['material', '素材'], ['world', '世界観']].map(([v, l]) => `<button data-fx="${v}" class="${(v === 'auto' ? !B.fix.length : B.fix.includes(v)) ? 'on' : ''}">${l}</button>`).join('')}</div><em class="ai-fx">2つまで選べます</em></div>` : ''}
+    ${B.kind === 'genre' ? `<div class="ai-r" style="align-items:flex-start"><span style="padding-top:5px">ジャンル</span><div class="gn"><button data-gn="auto" class="${B.gen.length ? '' : 'on'}">AIにおまかせ（5案）</button>${B.gen.length ? `<em class="ai-fx">${B.gen.length}つ選択中 ＝ ${B.gen.length}案</em>` : ''}${GENRES.map(g => `<i>${g[0]}</i>${g[1].map(x => `<button data-gn="${esc(x[0])}" title="${esc(x[1])}" class="${B.gen.includes(x[0]) ? 'on' : ''}">${esc(x[0])}</button>`).join('')}`).join('')}</div></div>` : ''}
+    <div class="ai-a"><button class="btn primary" data-brief="codex">Codexで作る</button>${B.kind === 'motion' ? '<button class="btn primary" data-brief="claude">Claude Codeで作る</button>' : ''}<button class="btn" data-brief="copy">依頼文をコピー</button><button class="btn" data-brief="show">依頼文を見る</button></div>
+    <div class="ai-ok" id="aiOk"></div><textarea id="aiTxt" readonly ${open ? '' : 'hidden'}></textarea>
+    <div class="ai-n">${B.kind === 'motion' ? '「Codexで作る」「Claude Codeで作る」を押すと、依頼文が入った状態で、それぞれの新しい会話が開きます。' : '「Codexで作る」を押すと、依頼文が入った状態でCodexの新しいスレッドが開きます。'}DesignNOWがこの広告の画像と成績を読んで作り始めます。</div>`;
+  $('#aiTxt').value = BRIEF;
+}
+/* ---------- クリエイティブの詳細 ---------- */
+function openDrawer(id) {
+  const c = AD_DATA.creatives.find(x => x.id === id), m = stat(c), lp = lpOf(c.lpId), rows = slice(c);
+  const max = Math.max(...rows.map(r => r.listin), 1), bw = 440 / rows.length;
+  const spark = `<svg viewBox="0 0 440 70" style="width:100%;display:block">${rows.map((r, i) => `<rect x="${i * bw + bw * .15}" y="${66 - r.listin / max * 60}" width="${bw * .7}" height="${Math.max(1, r.listin / max * 60)}" rx="2" fill="#06c755"><title>${md(r.date)} ${r.listin}件</title></rect>`).join('')}<line x1="0" x2="440" y1="67" y2="67" stroke="#e5e4df"/></svg>`;
+  const rank = ranked().findIndex(x => x.c.id === id) + 1;
+  $('#drawer').innerHTML = `
+    <div class="dr-h"><h2>${esc(c.name)}</h2>${stTag(m)}<button class="btn" data-close>閉じる</button></div>
+    <div class="dr-b">
+      ${imgOk(c.videoUrl) ? `<div class="dr-cr"><video src="${esc(srcOf(c.videoUrl))}" controls playsinline preload="metadata"${imgOk(c.imageUrl) ? ` poster="${esc(srcOf(c.imageUrl))}"` : ''}></video></div>`
+        : imgOk(c.imageUrl) ? `<div class="dr-cr"><a href="${esc(encodeURI(c.imageUrl))}" target="_blank" rel="noopener" title="原寸で開く"><img src="${esc(encodeURI(c.imageUrl))}" alt="${esc(c.name)}"></a></div>`
+        : `<div class="dr-cr none">クリエイティブの画像がまだ入っていません（data.json の imageUrl / videoUrl）</div>`}
+      <div class="ai" id="aiBox"></div>
+      <div class="dr-top">${thumb(c)}
+        <div><div class="sec-t">リストイン（${recent()}）</div>
+          <div style="font-size:38px;font-weight:600;color:var(--green-dark)" class="num">${int(m.listin)}<small style="font-size:13px;color:var(--ink-2)"> 件</small></div>
+          <div style="font-size:12.5px;color:var(--ink-2);margin-top:4px">1件の費用 <b>${cpaTxt(m)}</b>${hasT() ? `（目標 ${yen(AD_DATA.targetCpa)}）` : ''}</div>
+          <div style="font-size:12.5px;color:var(--ink-2);margin-top:2px">${rank ? `今の並び順で <b>${rank}位</b> ・ ` : ''}${esc(AD_DATA.campaigns.find(k => k.id === c.campaignId).name)} ・ ${esc(c.format)}</div></div></div>
+      <div><div class="sec-t">日ごとのリストイン</div>${spark}</div>
+      <div class="mgrid">
+        <div>広告費<b class="num">${yen(m.spend)}</b></div><div>表示<b class="num">${int(m.imp)}</b></div><div>クリック<b class="num">${int(m.click)}</b></div>
+        <div>クリック率<b class="num">${pct(m.ctr)}</b></div><div>1クリックの費用<b class="num">${yen(m.cpc)}</b></div><div>登録率<b class="num">${pct(m.cvr, 1)}</b></div></div>
+      <div><div class="sec-t">成約（手で記入 ・ ${recent()}）</div>${dealGrid(dealSum(d => d.adId === c.id), m, c.id, 'この広告から成約した件数を入れます。')}</div>
+      <div><div class="sec-t">つながっているLP</div>
+        <div class="lpmini">${lpSw(lp)}
+          <span style="flex:1;min-width:0"><b>${esc(lp.name)}</b><div style="font-size:11.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lp.url)}</div></span>
+          <button class="btn primary" data-lp="${lp.id}">LPを見る</button></div></div>
+    </div>`;
+  $('#drawer').classList.add('open'); $('#shade').classList.add('open');
+  BRIEF_ID = c.id; aiRender();
+}
+const closeDrawer = () => { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); };
+
+/* ---------- 描画と操作 ---------- */
+/* ---------- 通知（CPAが悪い広告と、次にやる改善案） ----------
+   見ている期間とは関係なく、直近3日の数字で判定する。目標CPAは導線ごとにこのブラウザにだけ覚える。
+   目標が空の時は、導線の平均とくらべて判定する。 */
+const NT = { cpa: {}, open: false }, NT_DAYS = 3;
+try { Object.assign(NT.cpa, JSON.parse(localStorage.getItem('hz-nt') || '{}')); } catch (e) {}
+function notices() {
+  const out = [];
+  (AD_DATA.projects || []).forEach(p => {
+    const rows = AD_DATA.creatives.filter(c => p.campaignIds.includes(c.campaignId)).map(c => ({ c, m: derive(sum(c.daily.slice(-NT_DAYS))) })).filter(x => x.m.spend > 0);
+    if (!rows.length) return;
+    const all = derive(sum(rows.map(x => x.m))), tgt = +NT.cpa[p.id] || +AD_DATA.targetCpa || 0, minSpend = tgt ? tgt * 2 : 10000;
+    const add = (lev, o) => out.push({ lev, pid: p.id, ...o });
+    const lpRate = all.lpview ? all.listin / all.lpview : null;
+    const lpBad = all.spend >= 30000 && all.lpview >= 500 && lpRate < .01;
+    if (lpBad) add('bad', { title: 'LPで落ちています', why: `LPを開いた ${int(all.lpview)}回 → リストイン ${int(all.listin)}件（${pct(lpRate)}）・広告費 ${yen(all.spend)}`,
+      idea: '広告を替えるより先に、<b>LPを見直す</b>のが効きます。広告は押されているのに、LPで登録されていません。一番クリックされているバナーの世界観に、LPをそろえてください。', go: 'lp', goLbl: 'LPを見る' });
+    if (tgt && isFinite(all.cpa) && all.cpa > tgt) add(all.cpa > tgt * 1.5 ? 'bad' : 'mid', { title: '導線全体のCPAが目標を超えています', why: `1件 ${yen(all.cpa)}（目標 ${yen(tgt)} の${(all.cpa / tgt).toFixed(1)}倍）・${int(all.listin)}件・広告費 ${yen(all.spend)}`,
+      idea: '下の「CPAが悪い広告」を止めて、<b>成績の良い広告に予算を寄せる</b>のが先です。', go: 'rank', goLbl: '広告を並べて見る' });
+    const best = rows.filter(x => x.m.listin >= 3).sort((a, b) => a.m.cpa - b.m.cpa)[0];
+    rows.forEach(({ c, m }) => {
+      const zero = m.listin === 0 && m.spend >= minSpend;
+      const high = m.listin > 0 && (tgt ? m.cpa > tgt * 1.5 : isFinite(all.cpa) && m.cpa > all.cpa * 1.5 && m.spend >= 5000);
+      if (!zero && !high || isOff(c)) return;  /* もう止めてある広告は知らせない */
+      const why = zero ? `広告費 ${yen(m.spend)}・リストイン0件` : `1件 ${yen(m.cpa)}（${tgt ? '目標' : '導線の平均'}の${(m.cpa / (tgt || all.cpa)).toFixed(1)}倍）・${int(m.listin)}件・広告費 ${yen(m.spend)}`;
+      const clicked = m.ctr >= all.ctr * .9, isVideo = c.format === '動画';
+      const idea = clicked
+        ? `クリック率は ${pct(m.ctr)} で、導線の平均（${pct(all.ctr)}）並み以上です。広告は押されているのに、登録につながっていません。<b>LPをこの広告の世界観にそろえる</b>のが次の一手です。`
+        : `クリック率が ${pct(m.ctr)} で、導線の平均（${pct(all.ctr)}）より低く、掴みが弱いです。<b>いったん止めて${best && best.c.id !== c.id ? '、「' + esc(best.c.name) + '」に予算を寄せる' : ''}</b>のが先です。試すなら、素材と世界観はそのままで、コピーだけ変えた案を出します。`;
+      add('bad', { title: 'CPAが悪い：' + c.name, why, idea, cr: c.id, kind: clicked && !isVideo ? 'lp' : 'banner', fix: clicked ? [] : ['material', 'world'], crLbl: clicked && !isVideo ? 'この世界観でLPを作る' : 'コピーを変えた5案を作る' });
+    });
+    if (best && !(tgt && best.m.cpa > tgt)) add('good', { title: (tgt ? '伸びています：' : 'この導線で一番良い広告：') + best.c.name, why: `1件 ${yen(best.m.cpa)}・${int(best.m.listin)}件・広告費 ${yen(best.m.spend)}`,
+      idea: 'この広告に寄せたまま、<b>1か所だけ変えた5案</b>を出して、さらに伸びる形を探します。素材と世界観は固定して、コピーだけを変えます。', cr: best.c.id, kind: 'banner', fix: ['material', 'world'], crLbl: '1点だけ変えた5案を作る' });
+  });
+  if (AD_DATA.tokenExpiresAt) { const left = Math.ceil((new Date(AD_DATA.tokenExpiresAt) - new Date()) / 864e5);
+    if (left < 10) out.push({ lev: left < 0 ? 'bad' : 'mid', pid: '', title: left < 0 ? 'Metaのトークンが切れています' : `Metaのトークンがあと${left}日で切れます`, why: '切れると、数字の自動更新が止まります。', idea: 'トークンを作り直して、入れ替えてください。' }); }
+  const ord = { bad: 0, mid: 1, good: 2 };
+  return out.sort((a, b) => ord[a.lev] - ord[b.lev]);
+}
+function ntHtml(list) {
+  const lbl = { bad: '要対応', mid: '注意', good: '好調' };
+  const ps = (AD_DATA.projects || []).filter(p => AD_DATA.creatives.some(c => p.campaignIds.includes(c.campaignId) && c.daily.slice(-NT_DAYS).some(d => d.spend > 0)));
+  const sec = p => { const it = list.filter(n => n.pid === p.id);
+    return `<div class="nt-p">${esc(p.name)}<label>目標CPA ¥<input type="number" min="0" step="100" inputmode="numeric" data-ntcpa="${esc(p.id)}" value="${+NT.cpa[p.id] || ''}" placeholder="未設定"></label></div>` +
+      (it.length ? it.map(item).join('') : `<div class="nt-i" style="color:var(--ink-3)">今のところ、気になる点はありません。</div>`); };
+  const item = n => `<div class="nt-i"><div class="t"><span class="st ${n.lev}">${lbl[n.lev]}</span><span>${esc(n.title)}</span></div>
+    <div class="why">${esc(n.why)}</div><div class="idea"><b>改善案</b>　${n.idea}</div>
+    ${n.cr || n.go ? `<div class="act">${n.cr ? `<button class="btn primary" data-ntcr="${esc(n.cr)}" data-ntp="${esc(n.pid)}" data-ntk="${n.kind}" data-ntf="${(n.fix || []).join(',')}">${esc(n.crLbl)}</button><button class="btn" data-ntcr="${esc(n.cr)}" data-ntp="${esc(n.pid)}">広告を見る</button>` : ''}${n.go ? `<button class="btn" data-ntgo="${n.go}" data-ntp="${esc(n.pid)}">${esc(n.goLbl)}</button>` : ''}</div>` : ''}</div>`;
+  const rest = list.filter(n => !n.pid);
+  return `<div class="nt-h"><b>通知</b><span>直近${NT_DAYS}日の数字で判定 ・ ${esc(String(AD_DATA.updatedAt || ''))} 更新</span><div class="spacer"></div><button class="btn" data-nt="1">閉じる</button></div>
+    ${ps.length ? ps.map(sec).join('') : '<div class="nt-i" style="color:var(--ink-3)">直近3日に配信している広告がありません。</div>'}${rest.map(item).join('')}
+    <div class="nt-f">判定の基準：目標CPAを入れると、目標の1.5倍を超えた広告と、目標の2倍の広告費を使ってリストイン0件の広告を知らせます。目標が空の時は、導線の平均の1.5倍を超えた広告と、1万円使って0件の広告を知らせます。目標CPAは、このブラウザにだけ覚えます。</div>`;
+}
+function ntRender() {
+  const list = notices(), n = list.filter(x => x.lev !== 'good').length, b = $('#ntN');
+  if (b) { b.textContent = n; b.hidden = !n; }
+  const pn = $('#ntPanel'); if (!pn) return; pn.hidden = !NT.open; if (NT.open) { const y = pn.scrollTop; pn.innerHTML = ntHtml(list); pn.scrollTop = y; }
+}
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ntcpa; if (!k) return; const v = +e.target.value; if (v > 0) NT.cpa[k] = v; else delete NT.cpa[k]; try { localStorage.setItem('hz-nt', JSON.stringify(NT.cpa)); } catch (x) {} ntRender(); });
+function render() {
+  if (!S.proj && S.view !== 'trend' && S.view !== 'members') S.view = 'home';
+  if (S.proj && S.view === 'members') S.view = 'dash';
+  if (S.view === 'post' && !(typeof dzCan === 'function' && dzCan())) S.view = 'dash';
+  $('#page').innerHTML = { trend: viewTrend, home: viewHome, dash: viewDash, rank: viewRank, lp: viewLp, members: () => viewMembers(), post: () => viewPost() }[S.view]();
+  { const tp = $('#tabPost'); if (tp) tp.style.display = typeof dzCan === 'function' && dzCan() ? '' : 'none'; }
+  if (typeof auRail === 'function' && AU.me) auRail();
+  document.querySelectorAll('[data-go]').forEach(b => { if (b.closest('.toptabs') || b.closest('.rail')) b.classList.toggle('on', b.dataset.go === S.view); });
+  $('#ttl').textContent = S.view === 'members' ? 'メンバー' : S.view === 'trend' ? 'トレンド' : S.proj ? P().name : '導線まとめ';
+  $('#tabs').style.display = S.proj ? '' : 'none';
+  $('#periodWrap').style.display = S.view === 'trend' || S.view === 'members' || S.view === 'post' ? 'none' : 'flex';
+  $('#railHome').classList.toggle('on', !S.proj && S.view !== 'trend' && S.view !== 'members');
+  document.querySelectorAll('#railProj [data-proj]').forEach(b => b.classList.toggle('on', b.dataset.proj === S.proj));
+  document.querySelectorAll('#period button').forEach(b => b.classList.toggle('on', !S.custom && +b.dataset.d === S.days));
+  $('#back').style.display = S.proj ? '' : 'none';
+  $('#calBtn').textContent = '📅 ' + rangeTxt(); $('#calBtn').classList.toggle('on', !!S.custom);
+  $('#cal').hidden = !S.calOpen; if (S.calOpen) $('#cal').innerHTML = calHtml();
+  if (S.view === 'dash') {
+    const x = ext(P()), px = ext(P(), true);
+    if (x) { const m = derive(sum(AD_DATA.creatives.filter(inCamp).flatMap(c => slice(c))));
+      $('.kpis').insertAdjacentHTML('afterend', `<div class="card ext"><div class="card-h"><h2>登録のあと</h2><span class="sub">${esc(P().extra.source)} ・ ${esc(P().extra.asOf)}時点</span></div>
+        <div class="mgrid"><div>LINEリスト<b class="num">${int(x.line)}</b>${delta(x.line, px.line)}</div><div>個別予約<b class="num">${int(x.booking)}</b>${delta(x.booking, px.booking)}</div><div>成約<b class="num">${int(x.deals)}</b>${delta(x.deals, px.deals)}</div><div>売上（入金）<b class="num">${yen(x.paid)}</b>${delta(x.paid, px.paid)}</div><div>ROAS（入金÷広告費）<b class="num">${m.spend ? (x.paid / m.spend * 100).toFixed(0) + '%' : '—'}</b></div></div></div>`); }
+    { const pm = derive(sum(AD_DATA.creatives.filter(inCamp).flatMap(c => slice(c)))), t = dealSum(d => P().campaignIds.includes(d.campaignId)), cid = P().campaignIds[0];
+      $('.kpis').insertAdjacentHTML('afterend', `<div class="card ext"><div class="card-h"><h2>成約</h2><span class="sub">手で記入 ・ ${recent()}</span></div>${dealGrid(t, pm, cid, 'どの広告か分かる成約は、その広告を開いて記入してください。ここからは導線全体の成約として入ります。')}</div>`); }
+    const mk = (MKT.items || []).filter(i => P().campaignIds.includes(i.campaignId));
+    if (mk.length) {
+      const all = AD_DATA.creatives[0].daily, wset = new Set(all.slice(...win()).map(d => +d.date));
+      const day = v => { const [y, m, dd] = String(v).split('-').map(Number); return +new Date(y, m - 1, dd); };
+      const spend = derive(sum(AD_DATA.creatives.filter(inCamp).flatMap(c => slice(c)))).spend;
+      const html = mk.map(i => { const t = { ad: 0, list: 0 }; (i.daily || []).forEach(r => { if (wset.has(day(r.date))) { t.ad += +r.ad || 0; t.list += +r.list || 0; } });
+        return `<div class="card ext"><div class="card-h"><h2>${esc(i.label || '予約')}</h2><span class="sub">${esc(MKT.source || '')} ・ ${esc(MKT.asOf || '')}時点</span></div>
+        <div class="mgrid"><div>広告からの予約<b class="num">${int(t.ad)}</b></div><div>広告からの予約1人の費用<b class="num">${t.ad && spend ? yen(spend / t.ad) : '—'}</b></div><div>既存リストからの予約<b class="num">${int(t.list)}</b></div><div>予約の合計（全期間）<b class="num">${int(i.reserveTotal)}</b></div><div>LINE内の予約ボタン（広告用）<b class="num">${int(i.adClicks)}</b></div></div>
+        <div class="sub" style="margin-top:8px">広告・既存リストの人数は、今見ている期間に予約ボタンから入った人。合計は公式LINEのタグの人数で、ほかの経路の人も含みます。</div></div>`; }).join('');
+      $('.kpis').insertAdjacentHTML('afterend', html);
+    }
+    drawChart();
+  }
+  try { ntRender(); } catch (e) { console.error(e); }
+}
+document.addEventListener('click', e => {
+  if (S.calOpen && !e.target.closest('#cal,#calBtn')) { S.calOpen = false; S.pick = null; $('#cal').hidden = true; }
+  if (NT.open && !e.target.closest('#ntPanel,#ntBtn')) { NT.open = false; $('#ntPanel').hidden = true; }
+  const t = e.target.closest('[data-rvad],[data-rp],[data-rkind],[data-rk],[data-nt],[data-ntcr],[data-ntgo],[data-deal],[data-al],[data-fx],[data-gn],[data-sm],[data-bk],[data-brief],[data-cal],[data-calm],[data-calx],[data-day],[data-trend],[data-home],[data-proj],[data-go],[data-d],[data-sort],[data-mode],[data-cr],[data-lp],[data-dev],[data-close]');
+  if (e.target.id === 'shade') return closeDrawer();
+  if (!t) return;
+  const d = t.dataset;
+  if (d.rp) { RB.proj = d.rp; rvAiRender(); return; }
+  if (d.rkind) { RB.kind = d.rkind; rvAiRender(); return; }
+  if (d.rvad) return openRival(d.rvad);
+  if (d.nt) { NT.open = !NT.open; ntRender(); return; }
+  if (d.ntcr) { NT.open = false; if (d.ntp) enter(d.ntp); if (d.ntk) { B.kind = d.ntk; B.fix = d.ntf ? d.ntf.split(',') : []; } render(); openDrawer(d.ntcr); return; }
+  if (d.ntgo) { NT.open = false; if (d.ntp) enter(d.ntp); S.view = d.ntgo; render(); scrollTo(0, 0); return; }
+  if (d.al) { AL[d.al] = d.al === 'days' ? +d.av : d.av; render(); return; }
+  if (d.deal) { const ok = t.parentNode.querySelector('.deal-n'), done = v => { if (ok) ok.textContent = v; };
+    (navigator.clipboard ? navigator.clipboard.writeText(d.deal) : Promise.reject()).then(() => done(`番号 ${d.deal} をコピーしました。開いた画面の「Run workflow」を押し、1つ目の欄に貼り付けて、件数と売上を入れてください。数分で反映されます。`), () => done(`開いた画面の「Run workflow」を押し、1つ目の欄にこの番号を入れてください：${d.deal}`));
+    return; }
+  if (d.sm) {
+    if (d.sm !== 'go') { SM[d.sm] = d.smv; render(); return; }
+    const txt = smBrief(), ta = $('#smTxt');
+    if (d.smv === 'show') { SM.open = !SM.open; render(); return; }
+    const app = { codex: ['Codex', CODEX_URL + '?prompt='], claude: ['Claude', CLAUDE_URL + '?q='] }[d.smv], go = !!app;
+    const done = ok => { $('#smOk').textContent = go ? `${app[0]}を開きました。依頼文が入っています（入っていない時は、貼り付けてください。コピー済みです）` : ok ? 'コピーしました' : '下の文を選んでコピーしてください'; if (!ok && !go) { ta.hidden = false; ta.value = txt; ta.select(); }
+      if (go) location.href = app[1] + encodeURIComponent(txt); };
+    (navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)) : done(false)); return;
+  }
+  if (d.gn) {
+    if (d.gn === 'auto') B.gen = [];
+    else if (B.gen.includes(d.gn)) B.gen = B.gen.filter(k => k !== d.gn);
+    else B.gen.push(d.gn);
+    aiRender(); return;
+  }
+  if (d.fx) {
+    if (d.fx === 'auto') B.fix = [];
+    else if (B.fix.includes(d.fx)) B.fix = B.fix.filter(k => k !== d.fx);
+    else { B.fix.push(d.fx); if (B.fix.length > 2) B.fix.shift(); }
+    aiRender(); return;
+  }
+  if (d.bk) { B[d.bk] = d.bv; aiRender(); return; }
+  if (d.brief) { const ta = $('#aiTxt'); ta.value = BRIEF;
+    if (d.brief === 'show') { ta.hidden = !ta.hidden; return; }
+    const app = { codex: ['Codex', CODEX_URL + '?prompt='], claude: ['Claude', CLAUDE_URL + '?q='] }[d.brief], go = !!app;
+    const done = ok => { $('#aiOk').textContent = go ? `${app[0]}を開きました。依頼文が入っています（入っていない時は、貼り付けてください）` : ok ? 'コピーしました' : '下の文を選んでコピーしてください'; if (!ok && !go) { ta.hidden = false; ta.select(); }
+      if (go) location.href = app[1] + encodeURIComponent(BRIEF); };
+    (navigator.clipboard ? navigator.clipboard.writeText(BRIEF).then(() => done(true), () => done(false)) : done(false)); return; }
+  if ('close' in d) return closeDrawer();
+  if (d.cr) return openDrawer(d.cr);
+  if (d.trend) { S.proj = null; S.view = 'trend'; closeDrawer(); }
+  if (d.rk) { R[d.rk] = d.rv; if (d.rtab) R.tab = d.rtab; if (d.rk === 'lp' || d.rk === 'only') closeDrawer(); }
+  if (d.home) { S.proj = null; S.view = 'home'; closeDrawer(); }
+  if (d.proj) { enter(d.proj); closeDrawer(); }
+  if (d.go) S.view = d.go;
+  if (d.d) { S.days = +d.d; S.end = null; S.custom = false; S.calM = null; }
+  if (d.cal) { S.calOpen = !S.calOpen; S.pick = null; S.calM = null; }
+  if (d.calx) { S.calOpen = false; S.pick = null; }
+  if (d.calm) { const m = S.calM || new Date(dateAt(endIx()).getFullYear(), dateAt(endIx()).getMonth(), 1); S.calM = new Date(m.getFullYear(), m.getMonth() + +d.calm, 1); }
+  if (d.day != null) { const i = +d.day;
+    if (S.pick != null && S.pick !== i) { const a = Math.min(S.pick, i), b = Math.max(S.pick, i); S.end = b; S.days = b - a + 1; S.pick = null; S.calOpen = false; }
+    else { S.end = i; S.days = 1; S.pick = i; }
+    S.custom = true; }
+  if (d.sort) S.sort = d.sort;
+  if (d.mode) S.mode = d.mode;
+  if (d.dev) S.dev = d.dev;
+  if (d.lp) { S.lp = d.lp; S.view = 'lp'; closeDrawer(); }
+  render(); if (d.go || d.lp || d.home || d.proj) scrollTo(0, 0);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+document.addEventListener('change', e => { if (e.target.id === 'alw') { AL.w = e.target.value; render(); } if (e.target.id === 'ala') { AL.adv = e.target.value; if (AL.adv) { AL.media = 'all'; AL.days = 0; } render(); } });
+document.addEventListener('input', e => { if (e.target.id !== 'rvq') return; R.q = e.target.value; render(); const i = $('#rvq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); });
+fetch('deals.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(a => { if (Array.isArray(a)) { DEALS = a; if (S.view !== 'home' && S.view !== 'trend') render(); } }).catch(() => {});
+fetch('attributes.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(a => { if (a && Array.isArray(a.items)) { ATT = a; if (S.view === 'dash') render(); } }).catch(() => {});
+fetch('lstep.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(a => { if (a && Array.isArray(a.items)) { LST = a; if (S.view === 'dash') render(); } }).catch(() => {});
+fetch('marketing.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(a => { if (a && Array.isArray(a.items)) { MKT = a; if (S.view === 'dash') render(); } }).catch(() => {});
+addEventListener('resize', () => S.view === 'dash' && drawChart());
+function boot() {
+  ensureProjects(AD_DATA);
+  S.lp = AD_DATA.lps[0].id;
+  $('#railProj').innerHTML = AD_DATA.projects.map(p => `<button class="rail-item sub" data-proj="${esc(p.id)}"><span class="dot"></span><span class="t">${esc(p.name)}</span></button>`).join('');
+  $('#updated').textContent = AD_DATA.updatedAt;
+  if (AD_DATA.listinSource) $('#src').textContent = 'Metaから3時間おき';
+  if (AD_DATA.tokenExpiresAt) { const left = Math.ceil((new Date(AD_DATA.tokenExpiresAt) - new Date()) / 864e5); $('#tok').textContent = left >= 0 ? `トークン期限 あと${left}日` : 'トークンの期限切れ'; if (left < 10) $('#tok').style.color = '#ff8f8f'; }
+  /* #rank や #lp、#lp-sp、#lp=lp2 を付けて開くと、その画面から始まる */
+  location.hash.slice(1).split('-').forEach(h => { const [k, v] = h.split('='); if (k === 'p' && AD_DATA.projects.some(p => p.id === v)) enter(v); if (['dash', 'rank', 'lp'].includes(k)) S.view = k; if (k === 'sp') S.dev = 'sp'; if (k === 'lp' && lpOf(v)) S.lp = v; });
+  render();
+}
+/* 同じ場所に data.json があればそれを使う。無い・読めない時は上の仮データで動く */
+fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  if (!d.creatives || !d.creatives.length || !d.lps || !d.lps.length) throw 0;
+  AD_DATA = normalize(d); const chip = $('.sample'); if (chip && !d.sample) chip.remove();
+}).catch(() => {}).finally(boot);
+</script>
+
+<script>
+/* ログインとメンバー管理。受け口（Cloudflare）がGoogleのログインを確かめ、メンバー表にいる人だけを通す */
+const INTAKE = '', GCID = '';
+/* デモ：ログインも通信もしない。メンバーと入稿は、この画面の中だけで動く見本 */
+const DEMO_ME = { email: 'demo@example.com', role: 'admin', roleName: '管理者', roles: { admin: '管理者', post: '入稿できる', view: '見るだけ' }, metaSet: true, metaKey: { valid: true, canCreate: true, expiresAt: 1806451200, type: 'デモ用' } };
+let DEMO_MEMBERS = [{ email: 'demo@example.com', role: 'admin', owner: true }, { email: 'marketer@example.com', role: 'post' }, { email: 'designer@example.com', role: 'post' }, { email: 'viewer@example.com', role: 'view' }];
+async function auCall(path, opt) {
+  await new Promise(r => setTimeout(r, 700));
+  const m = (opt && opt.method) || 'GET', b = opt && opt.body ? JSON.parse(opt.body) : {};
+  if (path === '/me') return DEMO_ME;
+  if (path === '/members') {
+    if (m === 'POST') { const x = DEMO_MEMBERS.find(v => v.email === b.email); if (x) x.role = b.role; else DEMO_MEMBERS.push({ email: b.email, role: b.role }); }
+    if (m === 'DELETE') DEMO_MEMBERS = DEMO_MEMBERS.filter(v => v.email !== b.email);
+    return { members: DEMO_MEMBERS, roles: DEMO_ME.roles };
+  }
+  if (path === '/upload') return { ref: 'demo' };
+  if (path.startsWith('/video')) return { ready: true, thumb: 'demo' };
+  if (path === '/create') {
+    const sets = [...new Set(AD_DATA.creatives.filter(c => c.campaignId === b.campaign && !isOff(c)).map(c => c.adset))];
+    return { dry: !!b.dry, results: (sets.length ? sets : ['配信先A']).map(a => ({ ok: true, adset: a, dry: !!b.dry, from: 'いま動いている広告', enh: 'same', feats: [1, 2, 3] })) };
+  }
+  throw new Error('デモなので、数値の取り直しは動きません。');
+}
+const AU = { tok: null, me: null, members: null, roles: {}, msg: '', note: '' };
+function auRail() {
+  const el = $('#railAuth'); if (!el) return;
+  if (AU.me) {
+    el.innerHTML = `<div class="rail-sec">アカウント</div><div style="padding:2px 8px 6px;font-size:11.5px;color:var(--side-ink);line-height:1.5;word-break:break-all">${esc(AU.me.email)}<br>権限：${esc(AU.me.roleName)}</div>${AU.me.role === 'admin' ? `<button class="rail-item ${S.view === 'members' ? 'on' : ''}" data-auth="members">メンバー</button>` : ''}`;
+  } else {
+    el.innerHTML = `<div class="rail-sec">アカウント</div><div id="gbtn" style="padding:4px 8px"></div>${AU.msg ? `<div style="padding:2px 8px;font-size:11.5px;color:#f0b4b4;line-height:1.5">${esc(AU.msg)}</div>` : ''}`;
+    if (window.google && google.accounts) google.accounts.id.renderButton($('#gbtn'), { theme: 'filled_black', size: 'medium', text: 'signin_with', locale: 'ja', width: 176 });
+  }
+}
+
+const auKeep = t => { try { t ? localStorage.setItem('hz-ses', t) : localStorage.removeItem('hz-ses'); sessionStorage.removeItem('hz-tok'); } catch (e) {} };
+async function auEnter() {
+  try { AU.me = await auCall('/me'); AU.roles = AU.me.roles || {}; AU.msg = ''; }
+  catch (e) { AU.me = null; AU.msg = e.status === 401 ? '' : e.message; if (e.status === 401 || e.status === 403) { AU.tok = null; auKeep(null); } }
+  auRail(); if (S.view === 'members' || S.proj) render();
+}
+async function auLogin(tok) {
+  AU.tok = tok;
+  try { const s = await auCall('/session', { method: 'POST' }); AU.tok = s.token; auKeep(s.token); }
+  catch (e) { AU.me = null; AU.tok = null; AU.msg = e.status === 401 ? '' : e.message; auRail(); return; }
+  auEnter();
+}
+function auOut() {}
+function auInit() {
+  google.accounts.id.initialize({ client_id: GCID, callback: r => auLogin(r.credential) });
+  let t = null; try { t = localStorage.getItem('hz-ses'); } catch (e) {}
+  if (t) { AU.tok = t; auEnter(); } else auRail();
+}
+/* 数値を最新にする：受け口に頼むと、Metaの数字はGitHubが取り直し、Lステップの人数はこのMacの見張り役がChromeで数える。
+   data.json と lstep.json の時刻が両方変わったら開き直す。Lステップが数えられなかった時は理由を出す（属性は毎日9時・17時の自動確認のまま） */
+async function refNow() {
+  const b = $('#refBtn'), m = $('#refMsg'); if (!b || b.disabled) return;
+  if (!AU.me) { m.textContent = '先にGoogleでログインしてください。'; return; }
+  const get = async f => { try { return await (await fetch(f + '?t=' + Date.now(), { cache: 'no-store' })).json(); } catch (e) { return null; } };
+  const done = note => { try { note ? sessionStorage.setItem('hz-ref', note) : sessionStorage.removeItem('hz-ref'); } catch (e) {} location.reload(); };
+  b.disabled = true; b.textContent = '取り直しています…'; m.textContent = '';
+  try {
+    const d0 = (await get('data.json') || {}).updatedAt, l0 = (await get('lstep.json') || {}).updatedAt, t0 = Date.now();
+    await auCall('/refresh', { method: 'POST' });
+    m.textContent = 'Metaは1〜3分、Lステップは2〜5分ほどで新しくなります。このままお待ちください。';
+    let meta = false;
+    for (let i = 0; i < 42; i++) {
+      await new Promise(r => setTimeout(r, 10000));
+      if (!meta) { const d = (await get('data.json') || {}).updatedAt; if (d && d !== d0) { meta = true; m.textContent = 'Metaの数字は新しくなりました。Lステップを数えています…'; } }
+      const l = (await get('lstep.json') || {}).updatedAt;
+      if (l && l !== l0) { if (meta) return done(''); continue; }
+      const st = await get('lstep_status.json');
+      if (st && st.at && new Date(st.at).getTime() > t0 && meta) return done('Lステップは数えられませんでした：' + (st.message || ''));
+    }
+    if (meta) return done('Lステップは新しくなりませんでした。数えるMacが起きていて、ChromeでLステップにログインしている時だけ反映されます。');
+    m.textContent = '時間がかかっています。少しおいてページを開き直してください。';
+  } catch (e) { m.textContent = e.message; }
+  b.disabled = false; b.textContent = '数値を最新にする';
+}
+try { const n = sessionStorage.getItem('hz-ref'); if (n) { sessionStorage.removeItem('hz-ref'); addEventListener('load', () => { const m = $('#refMsg'); if (m) m.textContent = n; }); } } catch (e) {}
+document.addEventListener('click', e => { if (e.target.id === 'refBtn') refNow(); });
+async function auLoadMembers() { try { const j = await auCall('/members'); AU.members = j.members; AU.roles = j.roles; } catch (e) { AU.note = e.message; if (e.status === 401) return auOut(); } if (S.view === 'members') render(); }
+function viewMembers() {
+  if (!AU.me) return '<div class="card"><div class="card-b">左の「Googleでログイン」からログインしてください。</div></div>';
+  if (AU.me.role !== 'admin') return '<div class="card"><div class="card-b">メンバーの管理は管理者だけができます。</div></div>';
+  if (!AU.members) { auLoadMembers(); return '<div class="card"><div class="card-b">読み込んでいます…</div></div>'; }
+  const opts = sel => Object.entries(AU.roles).map(([k, v]) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const inp = 'padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff';
+  return `<div class="card"><div class="card-h"><h2>メンバー（${AU.members.length}人）</h2></div><div class="card-b">
+    <div style="font-size:12.5px;color:var(--ink-3);margin-bottom:12px">ここにいる人だけが、Googleアカウントでログインできます。管理者＝人の追加と権限の変更・入稿／入稿できる＝画像や動画を入れて広告を作る／見るだけ＝ログインのみ。</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:var(--ink-3);font-size:12px"><th style="padding:6px 4px">メールアドレス</th><th style="padding:6px 4px">権限</th><th></th></tr></thead><tbody>
+    ${AU.members.map(m => `<tr style="border-top:1px solid var(--line)"><td style="padding:9px 4px;word-break:break-all">${esc(m.email)}${m.owner ? ' <span style="font-size:11px;color:var(--ink-3)">（持ち主）</span>' : ''}</td><td style="padding:9px 4px">${m.owner ? '管理者' : `<select data-aurole="${esc(m.email)}" style="${inp}">${opts(m.role)}</select>`}</td><td style="padding:9px 4px;text-align:right">${m.owner ? '' : `<button class="btn" data-auth="del" data-email="${esc(m.email)}">外す</button>`}</td></tr>`).join('')}
+    </tbody></table>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><input id="auNew" type="email" placeholder="追加する人のメールアドレス" style="${inp};flex:1;min-width:220px"><select id="auNewRole" style="${inp}">${opts('post')}</select><button class="btn" data-auth="add">追加する</button></div>
+    ${AU.note ? `<div style="margin-top:10px;font-size:12.5px;color:#b3261e">${esc(AU.note)}</div>` : ''}</div></div>
+  <div class="card" style="margin-top:14px"><div class="card-h"><h2>Metaの鍵</h2></div><div class="card-b" style="font-size:13px;line-height:1.8">${(k => !AU.me.metaSet ? 'まだ設定されていません。' : !k ? '確かめられませんでした。' : k.error ? 'Metaに確かめられませんでした：' + esc(k.error) : `状態：<b>${k.valid ? '有効' : '無効（出し直しが必要）'}</b><br>広告を作る権限（ads_management）：<b>${k.canCreate ? 'あり' : 'なし'}</b><br>期限：<b>${k.expiresAt ? new Date(k.expiresAt * 1000).toLocaleDateString('ja-JP') + ' まで' : '期限なし'}</b><br>種類：${esc(k.type)}`)(AU.me.metaKey)}</div></div>`;
+}
+async function auSave(method, body) { AU.note = ''; try { await auCall('/members', { method, body: JSON.stringify(body) }); } catch (e) { AU.note = e.message; if (e.status === 401) return auOut(); } AU.members = null; render(); }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-auth]'); if (!t) return;
+  const a = t.dataset.auth;
+  if (a === 'out') auOut();
+  if (a === 'members') { S.proj = null; S.view = 'members'; AU.members = null; AU.note = ''; render(); auRail(); }
+  if (a === 'add') { const em = ($('#auNew').value || '').trim(); if (!em) return; auSave('POST', { email: em, role: $('#auNewRole').value }); }
+  if (a === 'del' && confirm(t.dataset.email + ' をメンバーから外しますか？')) auSave('DELETE', { email: t.dataset.email });
+});
+document.addEventListener('change', e => { const em = e.target.dataset && e.target.dataset.aurole; if (em) auSave('POST', { email: em, role: e.target.value }); });
+/* ---- 素材を落として、Metaに広告を作る ---- */
+const DZ = { all: {}, busy: false, dry: false, camp: {}, over: false, get items() { const k = S.proj || '_'; return this.all[k] || (this.all[k] = []); }, set items(v) { this.all[S.proj || '_'] = v; } };
+const dzCan = () => AU.me && (AU.me.role === 'admin' || AU.me.role === 'post');
+function dzHtml() {
+  if (!S.proj || !dzCan()) return '';
+  const pj = P(), camps = AD_DATA.campaigns.filter(c => pj.campaignIds.includes(c.id)), cid = DZ.camp[pj.id] || pj.campaignIds[0];
+  const inp = 'padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff';
+  const stTxt = { wait: '待機中', up: 'Metaへ送っています…', proc: 'Metaが動画を処理しています…', make: '広告を作っています…', ok: '', ng: '' };
+  return `<div class="card" id="dzCard" style="margin:0 0 14px"><div class="card-h"><h2>素材を入れて、Metaの広告にする</h2></div><div class="card-b">
+    <div id="dzDrop" style="border:2px dashed ${DZ.over ? 'var(--green)' : 'var(--line)'};border-radius:10px;padding:22px 14px;text-align:center;color:var(--ink-2);font-size:13px;background:${DZ.over ? 'rgba(52,168,83,.06)' : 'transparent'}">ここに画像・動画を落とす　または　<label style="color:var(--ink);text-decoration:underline;cursor:pointer">ファイルを選ぶ<input type="file" id="dzFile" accept="image/*,video/*" multiple hidden></label>
+      <div style="font-size:12px;color:var(--ink-3);margin-top:6px">文章・見出し・リンク・ボタンは、今動いている広告からそのまま写します。オンになっている広告セットすべてに1本ずつ作ります。動画は100MBまで。</div></div>
+    ${camps.length > 1 ? `<div style="margin-top:10px;font-size:12.5px">入れる先のキャンペーン <select data-dzcamp="1" style="${inp}">${camps.map(c => `<option value="${esc(c.id)}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>` : ''}
+    ${DZ.items.length ? `<div style="margin-top:12px;display:grid;gap:8px">${DZ.items.map((it, i) => `<div style="display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px">
+        <div style="width:64px;height:64px;border-radius:6px;background:#eee;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-3)">${it.kind === 'image' ? `<img src="${it.url}" style="width:100%;height:100%;object-fit:cover" alt="">` : '動画'}</div>
+        <div><label style="font-size:11.5px;color:var(--ink-3)">広告の名前</label><br><input data-dzname="${i}" value="${esc(it.name)}" ${DZ.busy || it.st === 'ok' ? 'disabled' : ''} style="${inp};width:100%;max-width:420px">
+          <div style="font-size:12px;margin-top:4px;color:${it.st === 'ng' ? '#b3261e' : 'var(--ink-2)'}">${esc(it.st === 'wait' && it.tried ? '試しは通りました。「試しだけ」のチェックを外して押すと、配信します' : stTxt[it.st] || '')}${it.msg ? esc(it.msg) : ''}${(it.res || []).map(r => `<br>${r.ok ? '✓' : '✕'} ${esc(r.adset)}：${r.ok ? (r.dry ? '作れることを確認（配信はしていません）' : '広告を作りました（Metaの審査が通ると配信されます）') + (r.from ? '／手本：' + esc(r.from) : '') + (r.enh === 'same' ? '／自動の補正：手本と同じ（オン ' + (r.feats || []).length + '項目）' : r.enh === 'dropped' ? '／自動の補正：付けられず、なしで作成（' + esc(r.enhErr || '') + '）' : '／自動の補正：手本に設定なし') : esc(r.error || '失敗')}`).join('')}${it.link ? `<br>リンク：${esc(it.link)}` : ''}</div></div>
+        ${DZ.busy || it.st === 'ok' ? '<span></span>' : `<button class="btn" data-dz="rm" data-i="${i}">外す</button>`}</div>`).join('')}</div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn" data-dz="go" ${DZ.busy || !DZ.items.some(x => x.st !== 'ok') ? 'disabled' : ''} style="background:var(--ink);color:#fff;border-color:var(--ink)">${DZ.dry ? '試す（配信しない）' : 'Metaに入れて配信する'}</button>
+        <label style="font-size:12.5px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-dzdry="1" ${DZ.dry ? 'checked' : ''} ${DZ.busy ? 'disabled' : ''}>試しだけ（広告は作らず、作れるかだけ確かめる）</label>
+        ${DZ.items.some(x => x.st === 'ok') && !DZ.busy ? '<button class="btn" data-dz="clear">済んだ物を消す</button>' : ''}</div>` : ''}
+  </div></div>`;
+}
+function viewPost() {
+  const pj = P(), camps = AD_DATA.campaigns.filter(c => pj.campaignIds.includes(c.id));
+  return `<div class="card" style="margin:0 0 14px"><div class="card-b" style="font-size:13px;line-height:1.8">入れる先：<b>${esc(pj.name)}</b>（Metaのキャンペーン：${camps.map(c => esc(c.name)).join('、')}）<br><span style="color:var(--ink-3);font-size:12.5px">ここに入れた素材は、この導線の広告にだけなります。他の導線には入りません。</span></div></div>${dzHtml()}`;
+}
+function dzDraw() { const el = $('#dzCard'); if (el) el.outerHTML = dzHtml(); }
+function dzAdd(files) {
+  for (const f of files) {
+    const kind = /^video\//.test(f.type) ? 'video' : /^image\//.test(f.type) ? 'image' : '';
+    if (!kind) continue;
+    const it = { file: f, kind, name: f.name.replace(/\.[^.]+$/, ''), st: 'wait', msg: '', url: kind === 'image' ? URL.createObjectURL(f) : '' };
+    if (f.size > 100 * 1024 * 1024) { it.st = 'ng'; it.msg = '100MBを超えているので送れません。Metaの画面から入れてください。'; }
+    DZ.items.push(it);
+  }
+  dzDraw();
+}
+async function dzRun() {
+  const pj = P(), cid = DZ.camp[pj.id] || pj.campaignIds[0], todo = DZ.items.filter(x => x.st === 'wait' || (x.st === 'ng' && x.file.size <= 100 * 1024 * 1024));
+  if (!todo.length) return;
+  if (!DZ.dry && !confirm(`${todo.length}本の素材を「${pj.name}」に入れて、すぐ配信します。よろしいですか？`)) return;
+  DZ.busy = true;
+  for (const it of todo) {
+    try {
+      it.msg = ''; it.res = null; it.st = 'up'; dzDraw();
+      if (!it.ref) {
+        const j = await auCall('/upload');
+        it.ref = j.ref;
+      }
+      if (it.kind === 'video' && !it.thumb) {
+        it.st = 'proc'; dzDraw();
+        for (let n = 0; n < 60; n++) { const v = await auCall('/video?id=' + it.ref); if (v.failed) throw new Error('Metaが動画を処理できませんでした。'); if (v.ready && v.thumb) { it.thumb = v.thumb; break; } await new Promise(r => setTimeout(r, 5000)); }
+        if (!it.thumb) throw new Error('動画の処理が5分で終わりませんでした。少し待って、もう一度押してください。');
+      }
+      it.st = 'make'; dzDraw();
+      const j = await auCall('/create', { method: 'POST', body: JSON.stringify({ campaign: cid, kind: it.kind, ref: it.ref, thumb: it.thumb || '', name: it.name, dry: DZ.dry }) });
+      it.res = j.results; it.link = (j.results.find(r => r.link) || {}).link || '';
+      const allOk = j.results.every(r => r.ok);
+      it.st = allOk && !j.dry ? 'ok' : allOk ? 'wait' : 'ng'; it.tried = allOk && j.dry; it.msg = allOk ? '' : j.results.some(r => r.ok) ? '一部の広告セットで作れませんでした。' : 'すべての広告セットで作れませんでした。';
+    } catch (e) { it.st = 'ng'; it.msg = e.message; if (e.status === 401) { DZ.busy = false; auOut(); return; } }
+    dzDraw();
+  }
+  DZ.busy = false; dzDraw();
+}
+document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('#dzDrop')) { e.preventDefault(); if (!DZ.over) { DZ.over = true; dzDraw(); } } });
+document.addEventListener('dragleave', e => { if (DZ.over && e.target.closest && e.target.closest('#dzDrop') && !e.target.closest('#dzDrop').contains(e.relatedTarget)) { DZ.over = false; dzDraw(); } });
+document.addEventListener('drop', e => { if (e.target.closest && e.target.closest('#dzDrop')) { e.preventDefault(); DZ.over = false; if (!DZ.busy) dzAdd(e.dataTransfer.files); else dzDraw(); } });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'dzFile') { dzAdd(t.files); return; }
+  if (t.dataset && t.dataset.dzname != null) { const it = DZ.items[+t.dataset.dzname]; if (it) it.name = t.value.trim() || it.name; }
+  if (t.dataset && t.dataset.dzdry) { DZ.dry = t.checked; dzDraw(); }
+  if (t.dataset && t.dataset.dzcamp) DZ.camp[S.proj] = t.value;
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-dz]'); if (!t) return;
+  if (t.dataset.dz === 'rm') { DZ.items.splice(+t.dataset.i, 1); dzDraw(); }
+  if (t.dataset.dz === 'clear') { DZ.items = DZ.items.filter(x => x.st !== 'ok'); dzDraw(); }
+  if (t.dataset.dz === 'go') dzRun();
+});
+AU.tok = 'demo'; AU.me = DEMO_ME; AU.roles = DEMO_ME.roles; auRail();
+</script>
+</body>
+</html>
